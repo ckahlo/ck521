@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.o
+*.out
+fp521_ref
+.DS_Store
+venv/
+*.pdf

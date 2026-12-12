@@ -1,0 +1,760 @@
+---
+title: >-
+  ck521: A Rigid 521-bit Short-Weierstrass Elliptic Curve for Secure Elements
+abbrev: ck521
+docname: draft-kahlo-ck521-00
+category: info
+ipr: trust200902
+area: Security
+workgroup: Independent Submission
+submissiontype: independent
+keyword:
+  - elliptic curve
+  - rigidity
+  - nothing-up-my-sleeve
+  - verifiable randomness
+  - secure element
+  - short Weierstrass
+stand_alone: yes
+pi: [toc, sortrefs, symrefs, comments]
+author:
+  -
+    ins: C. Kahlo
+    name: Christian Kahlo
+    org: VX4.NET
+    email: ck@vx4.de
+    uri: https://github.com/ckahlo/ck521
+normative:
+  RFC2119:
+  RFC8174:
+  SEC1:
+    title: "SEC 1: Elliptic Curve Cryptography, Version 2.0"
+    author:
+      - org: Standards for Efficient Cryptography Group (SECG)
+    date: 2009
+  FIPS186-5:
+    title: "Digital Signature Standard (DSS)"
+    author:
+      - org: National Institute of Standards and Technology (NIST)
+    seriesinfo:
+      FIPS: 186-5
+    date: 2023
+informative:
+  RFC5639:
+  RFC6979:
+  SafeCurves:
+    title: "SafeCurves: choosing safe curves for elliptic-curve cryptography"
+    author:
+      - name: Daniel J. Bernstein
+      - name: Tanja Lange
+    date: 2013
+
+--- abstract
+
+This document specifies ck521, a rigid elliptic curve in short-Weierstrass
+form over a 521-bit prime field, intended for use in secure elements and
+hardware accelerators that compute only short-Weierstrass arithmetic
+natively. ck521 treats structure-freeness (nothing-up-my-sleeve) as a single goal for
+every parameter, and chooses, per parameter, the mechanism that achieves it
+with the least residual designer freedom. The prime field p and the A coefficient are both derived from the constant pi
+through a single common nothing-up-my-sleeve seed (verifiable
+pseudo-randomness), because for either a minimal choice would reintroduce
+structure; the B
+coefficient is the minimal value satisfying a fully pre-committed acceptance
+predicate, which is both structure-free and maximally rigid against grinding.
+The final ck521r1 additionally has a prime-order quadratic twist (cofactor 1).
+The document gives the domain parameters, the complete generation and
+verification procedure, security considerations, and functional test vectors.
+
+--- middle
+
+# Introduction
+
+ck521 is a 521-bit elliptic curve in short-Weierstrass form
+y^2 = x^3 + A*x + B over a prime field F_p. It targets secure elements (SEs)
+and their cryptographic accelerators, which in the relevant hardware compute
+short-Weierstrass arithmetic natively; Montgomery and (twisted) Edwards forms
+are therefore out of scope for this deployment class.
+
+The curve combines three lineages deliberately: the field size of the
+521-bit NIST regime, the "nothing-up-my-sleeve" (NUMS) discipline associated
+with the Brainpool curves {{RFC5639}}, and the rigidity discipline advocated
+by the SafeCurves project {{SafeCurves}}.
+
+## The central thesis: one goal, the right mechanism per parameter {#thesis}
+
+Structure-freeness -- the "nothing-up-my-sleeve" (NUMS) property -- is the
+single overarching requirement for every parameter of ck521: no parameter may
+carry an unexplained or exploitable component, such as a special-form prime,
+a hidden isomorphism hook (e.g. an engineered A = -3 relationship), or a
+constant whose origin is not fully accounted for.
+
+Crucially, structure-freeness does NOT require randomness; it requires that
+every choice be fully explained. There are two routes to that:
+
+- Verifiable pseudo-randomness: derive the value from a public, arbitrary
+  constant (here, pi). Its provenance is the explanation.
+- Minimality: take the smallest value satisfying a complete, pre-committed
+  acceptance predicate. "The smallest value that qualifies" is itself the
+  complete explanation -- and it leaves the designer no free bits, so it is
+  also the strongest possible posture against grinding.
+
+Minimality and structure-freeness are therefore complementary, not opposed: a
+minimal parameter is structure-free. Prior "verifiably pseudo-random"
+constructions such as {{RFC5639}} obtain structure-freeness from randomness
+for all coefficients; ck521 instead applies, per parameter, the mechanism
+that achieves structure-freeness with the least residual freedom -- using
+minimality wherever it does not itself induce structure (because minimality
+additionally removes the grinding surface), and falling back to verifiable
+pseudo-randomness only where minimality WOULD induce structure:
+
+- Field prime p: a minimal prime of the target size would be a near-power-of-
+  two (special-form) prime, reintroducing exploitable field structure. p is
+  therefore verifiably pseudo-random, and explicitly NOT a special-form prime.
+
+- Coefficient A: a minimal or special A (e.g. 0, or an engineered A = -3
+  relationship) risks special j-invariants, extra endomorphisms, or an
+  isomorphism hook. A is therefore verifiably pseudo-random, not chosen for
+  any special value. (For the final ck521r1, A/(-3) does happen to be a
+  quadratic residue mod p, so the curve is incidentally F_p-isomorphic to an
+  A = -3 curve. This is an available fast-arithmetic benefit, not a hook: A is
+  fixed by the pi-seed, not selected for the relationship.)
+
+- Coefficient B: with A fixed and the acceptance predicate of {{criteria}}
+  excluding the structured cases (CM j-invariants, small embedding degree,
+  and so on), a minimal B induces no exploitable structure. B is therefore
+  the minimal qualifying value (B = 0xbfde for the final ck521r1):
+  structure-free AND maximally rigid.
+
+A verifiably pseudo-random B would also be structure-free, but it would
+reintroduce a grinding surface -- the choice of seed and of the "first
+acceptable seed" convention -- for the very coefficient that, with A fixed,
+most directly determines the group order and the twist. Minimality closes
+that surface: there is exactly one minimal acceptable B, and nothing to grind.
+
+This per-parameter separation -- one goal, structure-freeness, served by the
+mechanism that achieves it with the least residual freedom -- is, to the
+authors' knowledge, the novel contribution of ck521. It is a tightrope walk,
+and its anti-grinding half holds only under the pre-commitment condition of
+{{predicate-binding}}.
+
+ck521 is positioned as a long-term migration track, not a short-term drop-in.
+
+Applicability. The curve is built for secure elements and their accelerators --
+which is the design driver for the short-Weierstrass form -- but it is not
+limited to them: it runs equally on an IoT device's main CPU, a classical host,
+or a server. The SE accelerator shapes the form; the curve is general-purpose.
+
+Role in migration. ck521 serves two roles while post-quantum schemes reach the
+field (which takes years, and is gated by deployment, not by the algorithms):
+as the classical anchor of a post-quantum hybrid (e.g. ML-KEM-1024 + ck521),
+adding classical defence-in-depth should a lattice assumption fall; and, where
+post-quantum primitives do not yet fit the hardware, standalone, to buy
+migration time. Standalone, it buys time against classical adversaries and
+within the pre-quantum window only -- it is not itself post-quantum (see
+{{threat-model}}). Independent review, including by national technical
+authorities, is explicitly invited.
+
+## Curve status and identity {#curve-status}
+
+This document specifies the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
+are derived from one common pi-seed, differing only by hash label, and B is
+minimal, under a contract rule that uses a single common seed for every
+parameter. All domain parameters, indices, test vectors and the base point
+below are the final curve's.
+
+An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
+override for the field prime (--pseed "CK521-p") and a twist whose largest
+prime factor was 518 bits (not itself prime). It is a valid curve but is
+superseded by the final curve specified here; it is referenced only where the
+scan log ({{scan-log}}) records its bounded search. The two derivations are
+cryptographically equivalent in kind; the final curve is preferred because it
+uses the single common seed and attains a prime-order twist.
+
+# Terminology
+
+{::boilerplate bcp14-tagged}
+
+Throughout, p is the field prime; F_p the prime field; E the curve
+y^2 = x^3 + A*x + B over F_p; #E its order; n the (prime) order of the
+subgroup generated by the base point G; h = #E / n the cofactor; and t the
+trace of Frobenius, so that #E = p + 1 - t. E' denotes the quadratic twist of
+E and #E' = p + 1 + t its order.
+
+# Notation and Encoding
+
+Field elements and scalars are integers in big-endian representation. For a
+521-bit field, an element is encoded in ceil(521/8) = 66 octets.
+
+Point encoding follows {{SEC1}}: the uncompressed form is 0x04 || X || Y
+(133 octets); the compressed form is 0x02 or 0x03 (according to the parity of
+Y) followed by X (67 octets).
+
+# The ck521 Curve
+
+## Generation procedure {#generation}
+
+The curve is generated by a published, deterministic program (the reference
+implementation `curvegen521.py`; see {{reproduction}}). The same invocation
+reproduces p, i, A, B, n and G.
+
+1. Seed. The common seed is seed = ASCII(name) || 0x00 || (512 fractional bits
+   of pi), where name = "ck521r1-20261210T2300Z": the curve name "ck521r1", a
+   hyphen, and the fixed UTC timestamp 2026-12-10T23:00Z at which this curve
+   was defined. The prefix binds the name and the moment to the curve and
+   separates domains; the pi part is auditable. A changed timestamp yields a
+   different seed and thus a different curve.
+
+2. Hash primitive. H(label, i, j) = SHA-512( seed || label || i[8-byte,
+   big-endian] || j[4-byte, big-endian] ), with blocks j = 0, 1, 2, ...
+   concatenated until enough octets are produced. H(label, i) denotes the
+   integer formed from the required number of leading octets.
+
+3. Field prime p. p is the first prime of the target size with p = 3 (mod 4),
+   derived from the common seed of step 1 under hash label "P", so that p and
+   A share one pi-seed and differ only by label. The first qualifying prime
+   occurs at p-search index 350. p is verifiably pseudo-random: not a
+   special-form (e.g. Mersenne/Solinas) prime, and carrying no exploitable
+   field structure.
+
+4. Coefficients A and B (one rigid search). The search scans an index i upward.
+   At each i the candidate coefficients are A(i) = H("A", i) mod p and
+   B(i) = i + 1 (the minimal-B rule: B is tied to the index, not seeded). The
+   first i for which the curve y^2 = x^3 + A(i)*x + B(i) over F_p satisfies
+   every criterion of {{criteria}} is adopted. For the final ck521r1 this
+   first hit is at i = 49117, giving A = H("A", 49117) mod p and
+   B = 0xbfde (= 49118). A is not engineered to any special value; incidentally
+   A/(-3) is a quadratic residue mod p, so the curve is F_p-isomorphic to an
+   A = -3 curve (fast-arithmetic benefit without A being chosen for it).
+
+   A seeded (verifiably-random) B would also be structure-free but would
+   reintroduce a grinding surface for the coefficient that most directly fixes
+   the group order and twist; the minimal-B rule closes it (see
+   {{design-philosophy}}).
+
+5. Base point G. G is the point with the smallest non-negative x-coordinate for
+   which a point exists, taken with even Y. For the final ck521r1, B is a
+   quadratic non-residue mod p, so x = 0 carries no point; the smallest
+   admissible x is X = 1, and (1, Y) with even Y lies on E. Because the
+   cofactor is 1 (see {{parameters}}), every non-identity point generates the
+   full group, so G has order n. The compressed base point is therefore
+   0x02 || 0x01 -- two octets, and the shortest base point a short-Weierstrass
+   curve can have. This compactness is a direct benefit of the smallest-x rule,
+   not a tuned value: there is no full 66-octet X coordinate to store or
+   transmit, and the first scalar-multiplication step A*X = A*1 needs no
+   multiplication -- as cheap as the x = 0 case would have been, but reached
+   rigidly rather than by picking a small x.
+
+Reference invocation (final ck521r1, generic common-seed path): `curvegen521.py
+--prefix "ck521r1-20261210T2300Z" --constant pi --b-minimal
+--twist-min-rem-bits 500 --emb-bound 100 --require-n3mod4` -- no --pseed and no
+--p-fixed, so p and A both derive from the one common seed. (The earlier
+PROTOTYPE used the override path `--pseed "CK521-p" --abprefix
+"ck521r1-20261207T0010Z" --ab-constant pi --p-fixed --a-fixed --b-minimal ...`;
+see {{curve-status}}.)
+
+## Acceptance predicate {#criteria}
+
+B (and hence the curve) is accepted if and only if ALL of the following hold.
+This list is normative and is the predicate referenced by {{predicate-binding}}:
+
+- #E is prime (so n = #E and the cofactor h = 1), proven (not merely
+  probable);
+- n = 3 (mod 4);
+- the curve is not anomalous (n != p);
+- the curve is not supersingular (t != 0);
+- the embedding degree (multiplicative order of p modulo n) exceeds a fixed
+  large bound, defeating MOV/Frey-Rueck transfer;
+- j(E) is not a CM j-invariant of class number 1 (no small CM discriminant);
+- the endomorphism/complex-multiplication structure is verified via
+  ideal-order testing in the class group together with a class-number-1
+  j-invariant check -- the class-group ideal-order test for a large CM field
+  discriminant, analogous to the published re-derivation of P-256. This -- not
+  square-freeness of the discriminant (see {{disc}}) -- is the load-bearing CM
+  statement;
+- the quadratic twist E' has prime order (cofactor 1): this is the adopted
+  criterion for the final ck521r1 (twist security with the strongest possible
+  margin). The generation run demonstrated that a prime twist is readily found
+  (one among the first few qualifying candidates), so the stronger criterion is
+  taken rather than a mere large-prime-factor bound; the earlier prototype,
+  which predated this, used a twist with a largest prime factor of at least
+  500 bits (see {{curve-status}}, {{scan-log}}); and
+- the discriminant-derived value -D has no small square factor (bounded trial
+  division); see {{disc}} for the precise, defensible claim.
+
+Thresholds (reference run): the embedding degree must exceed 100
+(`--emb-bound 100`); the twist filter runs at least at `--twist-min-rem-bits
+500` and the final curve is selected for a prime (cofactor-1) twist; n = 3
+(mod 4) is required (`--require-n3mod4`); the class-group test admits no
+split-l ideal of order <= 2,000,000; and the -D square check uses trial
+division up to 10^8.
+
+## Domain parameters {#parameters}
+
+The normative domain parameters of the final ck521r1 (tag
+ck521r1-20261210T2300Z). All values hexadecimal, big-endian.
+
+~~~
+p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
+       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
+     (521 bit, p = 3 mod 4; verifiably pseudo-random, no special form)
+
+A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c1933c
+       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa7087407d
+     (A = H("A", 49117) mod p; incidentally F_p-isomorphic to an A=-3 curve)
+
+B  = 0xbfde   (= 49118, minimal; B-search index i = 49117)
+
+G  = (X, Y), compressed prefix 0x02 (Y even):
+X  = 0x1
+Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839beadc7d
+       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f32c
+
+n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
+       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35410f
+     (521 bit, prime, n = 3 mod 4)
+
+h  = 1
+~~~
+
+Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit). The final ck521r1 thus
+has both a prime-order group E and a prime-order twist E' -- the twist-security
+ideal (see {{twist}}, {{prime-twist}}), not merely a large-prime-factor twist.
+
+The curve's formal short name is ck521r1 (lower-case, following the Brainpool
+convention, e.g. brainpoolP512r1). Its object identifier is assigned under
+VX4.NET's private enterprise arc 1.3.6.1.4.1.35142; the specific leaf is
+to be defined (TODO: fix the OID leaf under that arc and record it here).
+
+# Verification {#verification}
+
+An independent party re-derives and checks ck521 as follows (reference:
+`verify521.py`, {{reproduction}}):
+
+1. Re-run the generation procedure of {{generation}} from the published seed
+   and confirm that it yields exactly p, A, B and G above (p at p-index 350,
+   the curve at search index i = 49117).
+2. Confirm the field prime p is prime -- proven, not merely probable
+   (APR-CL; e.g. PARI `isprime`) -- 521-bit, with p = 3 (mod 4).
+3. Confirm the curve is non-singular: 4*A^3 + 27*B^2 != 0 (mod p).
+4. Re-count #E independently (e.g. via SEA / `ellcard`) and confirm
+   #E = n with h = 1.
+5. Verify every criterion of {{criteria}} against the parameters, including
+   that n and the twist order #E' = p + 1 + t are prime (proven).
+
+A conforming independent verification establishes structure (the parameters
+are as claimed and meet the predicate). {{test-vectors}} additionally
+establishes operation (the curve works as a group for ECDH and ECDSA).
+
+# Security Considerations
+
+## Epistemic status: three tiers of claims {#tiers}
+
+This document keeps three kinds of claim distinct, and a reviewer should be
+able to tell, for every security statement, which tier it is:
+
+- Proof: proven facts about the curve -- the field prime p prime (by APR-CL,
+  not merely a probable prime), n prime (cofactor 1), the twist prime
+  (cofactor 1), the endomorphism verification by ideal-order testing
+  ({{criteria}}).
+- Bounded observation: empirical, scope-limited statements -- e.g.
+  "structured lattices saw a documented but impractical result, unstructured
+  constructions no successful attack to date"; and the prototype's scan log
+  ({{scan-log}}), a null result within one bounded window. These are
+  observations, not safety proofs.
+- Engineering judgement: conjecture-level positions -- the structure-freeness
+  hedge ({{hedge}}). Sound as reasoning under uncertainty, explicitly not
+  theorems.
+
+## Twist security {#twist}
+
+Protocols that process x-only inputs without full point validation can be
+attacked via the quadratic twist. The final ck521r1 has a PRIME-order twist
+(cofactor 1, 521 bit): there is no small subgroup on the twist at all, so
+small-subgroup and generic twist discrete-log attacks have no purchase. This
+is the strongest form of twist security -- stronger than the mere
+large-prime-factor bound (>= 500 bits) that the acceptance predicate requires
+as a floor and that the earlier prototype met with a 518-bit (non-prime) twist
+(see {{curve-status}}).
+
+## Standard ECDLP hardening
+
+n is a proven 521-bit prime (cofactor 1), so Pohlig-Hellman offers no
+reduction. The curve is non-anomalous (n != p), ruling out the Smart/SSA
+additive transfer, and non-supersingular with large embedding degree, ruling
+out MOV/Frey-Rueck multiplicative transfer. j(E) is not a class-number-1 CM
+invariant, and the endomorphism structure is verified by ideal-order testing
+(see {{disc}}).
+
+## On the discriminant and the CM claim {#disc}
+
+Full square-freeness of the discriminant-derived value -D = 4p - t^2 is not
+provable at 521 bits, because -D cannot be completely factored (the
+unfactored remainder is several hundred bits and not proven prime). ck521
+therefore does NOT claim square-freeness of -D. The generator checks only the
+absence of small square factors (bounded trial division). The defensible
+endomorphism statement is the class-group ideal-order / class-number-1
+verification of {{criteria}} (a large CM field discriminant); the
+square-freeness remark is informative only.
+This separation is deliberate and must survive into any derived
+specification.
+
+## Rigidity as a hedge against an unknown attack {#hedge}
+
+ck521's structural minimalism is a conscious hedge, and its status is
+conjecture, not proof. "No known attack" is not "proven secure": a
+structure-free, rigidly generated curve reduces the surface on which a future
+attack could gain purchase, without asserting that any specific attack exists.
+
+The motivating observation is factual (a bounded observation, see {{tiers}}): a
+2026 AI-assisted result against structured (module) lattices lowered their
+margin -- though to a point still astronomically far from practice -- while
+unstructured (plain-LWE) constructions saw no successful attack. The mechanism
+of that result is not public; it is an unknown method, and we do not know its
+reach. If it exploits algebraic structure as such, rather than lattices
+specifically, then it is not problem-bound: structured instances across problem
+families -- including structured instances of the elliptic-curve discrete-log
+problem, such as special-form primes, special curves, or extra endomorphisms /
+CM -- could share the exposure, at least at the level of concrete
+instantiation.
+
+ck521 therefore removes the structural handle wherever it can, so the curve is
+hardened whatever problem such an unknown technique ultimately attacks. This is
+motivated by the unknown and possibly structure-general nature of the
+mechanism, NOT by a technical transfer from lattices to curves (which would be
+unsound: the two rest on different hard problems). We likewise do not know the
+mechanism IS structure-general -- hence conjecture, not proof. Against quantum
+attack this hedge buys nothing (see {{threat-model}}); it is a classical hedge.
+
+## Structure-freeness made concrete: no special-form prime {#field-structure}
+
+The hedge of {{hedge}} is not only abstract; it has a concrete, nameable
+instance in ck521's field prime. The NIST curves use special-form (Solinas /
+generalised-Mersenne) primes -- P-521's field is the Mersenne prime 2^521 - 1,
+P-256's and P-384's are low-weight sums and differences of powers of two --
+chosen for fast modular reduction. That structure is an efficiency feature, not
+a security requirement, and no public attack exploits it for the discrete-log
+problem.
+
+ck521 nonetheless forgoes it: p is verifiably pseudo-random and explicitly not
+of special form ({{generation}}). This is the hedge applied to the field -- a
+prime with no exploitable arithmetic structure offers no field-level handle to
+an unknown technique, at the cost only of slower reduction. ck521 is 521-bit
+like P-521, but without P-521's Mersenne structure: the same security size with
+less to grip.
+
+The claim is deliberately modest. No known attack is enabled by a special-form
+prime; the point is simply that a structure one does not rely on is a structure
+one cannot be surprised by. It is a classical hedge (Shor is indifferent to it)
+of the conjecture tier ({{tiers}}), and it composes with the other
+structure-free choices rather than standing alone: no special curve class
+(anomalous, supersingular, small embedding degree, CM class-number-one are
+rejected by {{criteria}}), no ENGINEERED A = -3 isomorphism hook (A is
+verifiably pseudo-random; the incidental iso to an A=-3 curve noted in
+{{generation}} is a property of a random A, not a chosen relationship), and a
+minimal, pre-committed coefficient that leaves no bits to grind
+({{predicate-binding}}). Structure-freeness is thus not one argument but a
+family of them, each removing a different handle; the field prime is only the
+most concrete.
+
+## Threat model: two clocks {#threat-model}
+
+ck521 is engineered against two timelines that must not be conflated.
+
+The classical clock is the acute one. Here structure-freeness, rigidity and a
+521-bit field hedge against classical cryptanalysis and against the unknown,
+possibly structure-general attack of {{hedge}}. This is where the curve does
+its real work, and where the pressure to buy field-migration time is immediate.
+
+The quantum clock is separate and longer-horizon. Shor's algorithm solves the
+discrete log regardless of the curve's structure, so structure-freeness does
+not help here. Key length does, but only as headroom, not immunity: a 521-bit
+instance costs roughly twice the logical qubits of a 256-bit one and a deeper
+circuit, hence a larger machine that arrives later on the scaling curve. The
+curve is not post-quantum; post-quantum resistance lives in the hybrid / PQC
+layer, with ck521 as the classical anchor.
+
+Two properties bound the quantum exposure further:
+
+- Shor is per-instance: it yields no reusable classical shortcut over all keys.
+  Each target needs its own full quantum computation (state preparation,
+  instance-specific entanglement, error correction across the circuit depth,
+  readout). Perfect forward secrecy therefore turns "break once, read
+  everything" into "one full quantum run per session".
+- Harvest-now-decrypt-later bounds, but does not remove, the benefit of forward
+  secrecy, and its own severity is bounded and data-dependent (see {{hndl}}).
+
+On all public evidence a quantum computer capable of a 256- or 521-bit ECDLP is
+far off: the gap between today's hundreds-to-low-thousands of noisy physical
+qubits and the millions of physical qubits with long coherent runtime such a
+computation needs is large, and the scaling is the hard part. This document
+takes no position on when, or whether, that gap closes; the one asymmetry that
+compels hedging regardless is harvest-now-decrypt-later.
+
+## Harvest-now-decrypt-later, calibrated {#hndl}
+
+Harvest-now-decrypt-later (HNDL) -- record ciphertext today, decrypt once a
+quantum computer exists -- is real, and has long been the right argument for
+starting migration early. It is also increasingly over-escalated; its severity
+is bounded and should be assessed, not asserted.
+
+The decision criterion is Mosca's inequality: migrate before X + Y > Z, where X
+is how long the data must stay secret, Y is the migration time, and Z is the
+time until a quantum computer can decrypt it. For data with a short secrecy
+lifetime (session content, short-lived tokens) HNDL is moot -- by the time Z
+arrives the data is worthless. It is a genuine threat only for long-secrecy
+data: state secrets, health records, long-lived identity and root keys.
+
+Throughput, not a batch job. Even after a capable machine exists it does not
+decrypt an archive wholesale. Shor is per-instance (see {{threat-model}}): each
+harvested key needs its own full run -- instance setup, circuit execution
+(hours in the published estimates), readout, retries -- on machines that will
+at first be singular, enormously expensive, contended and slow. Realistic early
+throughput is a handful of keys per day on one machine; more throughput means
+building more full-scale machines, linear in hardware that does not exist. The
+adversary therefore triages scarce runs onto the highest-value targets, not the
+bulk capture.
+
+Where HNDL actually bites is governed less by the curve than by key reuse: a
+static long-lived key without forward secrecy means one run unlocks years of
+traffic. With PFS and ordinary data lifetimes the exposure is modest -- one run
+per session, triaged, on a machine that does not yet exist. For signatures the
+exposure differs again: a future break does not retroactively forge a
+past-authenticated session, so the risk sits in long-lived signing keys,
+mitigated by rotation and hybridisation. A 521-bit field pushes Z out (a larger
+machine) and raises the per-run cost, but the dominant levers are time-to-Z,
+PFS, and the data's secrecy lifetime -- not the curve alone.
+
+## Realistic appraisal of the quantum timeline {#appraisal}
+
+Two things keep the quantum clock honest.
+
+First, the headline estimates for breaking public-key cryptography have indeed
+fallen fast -- for RSA-2048, from 20 million noisy qubits (Gidney & Ekera 2019,
+arXiv:1905.09749) to under one million (Gidney 2025, arXiv:2505.15917); ECC-256
+is quantum-easier than RSA (roughly 3x fewer logical qubits) and is expected to
+be the first widely deployed scheme compromised, with a 2026 estimate (Babbush
+& Gidney, Google; ePrint 2026/625) putting it at under half a million physical
+qubits in minutes on an assumed superconducting device. But almost all of that
+reduction is algorithmic and systems-engineering progress on paper; it
+describes a machine that does not exist. The hardware reality is
+below-threshold error correction demonstrated at about 100 physical qubits
+(Google Willow, 2024), against a requirement of millions of physical qubits,
+logical error rates near 1e-9, billions of error-free operations, and the
+set/readout and cryogenic control that must scale with them. The estimates
+shrink; the machine does not (yet).
+
+Second, blanket "factor-N speedup" claims are unsound. An exponential quantum
+advantage requires rare algebraic structure (Shor); absent it the advantage is
+at best quadratic (Grover) and often not practical. A "factor ~10" figure in
+circulation is most likely a quantum-error-correction lambda (logical error
+falling about 10x per code scale-up, as reported by Quantinuum) -- an
+error-suppression metric, not a computational speedup. Quantum computers were
+never expected to accelerate every workload; the business case is a narrow
+class of structured problems.
+
+Classical cryptanalysis deserves the same sobriety: a result is read by its
+actual security-bit delta, and most headline "breaks" shave a bit or two rather
+than collapsing a scheme. P-256 is not classically broken; what is genuinely
+unknown -- and must not be guessed -- is the precise margin of any curve
+against a hypothetical structural attack of the kind {{hedge}} posits. That
+unknown is an argument for conservatism, not for alarm.
+
+## Design philosophy: structure-freeness vs. anti-grinding {#design-philosophy}
+
+ck521 pursues one goal -- structure-freeness -- for every parameter, and
+applies per parameter the mechanism that reaches it with the least residual
+freedom (see {{thesis}}). Minimality and structure-freeness are complementary
+here, not opposed:
+
+- p and A are verifiably pseudo-random, both pi-derived from one common seed
+  (differing only by hash label). Neither uses a minimal choice, because that
+  would reintroduce structure (a special-form prime for p; special j-invariants
+  or the A = -3 hook for A).
+- B is minimal: this is both structure-free (the acceptance predicate
+  excludes the structured cases) and the strongest anti-grinding posture,
+  since a minimal value has no free bits to search.
+
+### The binding condition {#predicate-binding}
+
+The anti-grinding guarantee of a minimal coefficient is conditional. "The
+smallest B satisfying predicate P" removes designer freedom ONLY IF P is:
+
+- complete: every acceptance criterion is listed ({{criteria}}), with none
+  held in reserve; and
+- pre-committed: P is published and fixed BEFORE the search, so the criteria
+  set cannot itself be tuned to steer the outcome.
+
+If P could be adjusted after the fact, the predicate would become the
+grinding knob that the minimal-B choice was meant to remove. Implementers and
+reviewers MUST therefore treat {{criteria}} as frozen; any change to the
+predicate yields a different curve that requires its own review.
+
+### The prime-twist ideal, achieved {#prime-twist}
+
+A prime-order twist (cofactor 1) is the twist-security ideal: with no small
+subgroup on the twist, small-subgroup and generic twist attacks have nothing to
+act on. For the prototype it was treated as an aesthetic ideal that the
+acceptance predicate did not require, because a bounded scan had not found one
+(see {{scan-log}}). The generic common-seed run settled the question
+empirically: a prime twist is readily found -- one occurred among the first few
+qualifying candidates. The final ck521r1 therefore ADOPTS the prime twist as a
+criterion ({{criteria}}) and attains it, without unbounded grinding: the cost
+turned out to be a few candidate curves, not an open-ended search. This is the
+one point where the final curve strictly improves on the prototype.
+
+# Functional Test Vectors {#test-vectors}
+
+The following vectors are informative and belong to the final ck521r1. They
+were produced by the reference tool `curvetests.py` with label "minimal-b".
+Scalars are derived deterministically from a fixed seed (SHA-512 of "CK-KAT/"
+|| tag), so the vectors are reproducible across implementations; the ECDSA
+nonce is therefore deterministic but is NOT RFC 6979 {{RFC6979}}. These vectors
+check group operation, not nonce-generation conformance.
+
+Message (UTF-8): "ck521 functional test vector"
+Signature hash: SHA-512.
+
+~~~
+ECDSA:
+  d  = 0x268c62f077d3cbd0ed5dd743bc9ce249200a5ad754bcec1a881a34acbea4a846
+         09d62ca0c01f14fbad4c103d2da5002f4cdf2cebdf65dfcc8c1a75e2f553f8a3
+  Qx = 0x4ba015418949659cc96ad4cd7ecea25197ae2b60febb0280fda4c4cb429d510f
+         3343e41cc32c66edc9ba6e41c08f8a0ba952b2c85d154296c55428433667ed1057
+  Qy = 0x18845e5df8ebcd874f1b4244500db06e3a3e310d0bad98ae9bc56fa14a5c4bd59
+         3cd92fc9e51a1590baed3847578064d3fff1f31dd4dd30f31b2a84133bd68de2a2
+  k  = 0xfe6d55795b7c30b06e1991f8b84c2d0a2fb668b05429491c2ba4eec0ec2b51e3
+         1d2481c7b69a5ccc7f3e7f6e24f112a0e08149fead570cf240b00f90b6c9cc5e
+  r  = 0x7a8a25d52c8f8f37bc7b3a727ee95b15d1a63fda2788dd3846498ff029c867ab
+         e524067e9f8dd846182d4f1efb2ce1b67d92d0a84c5e183c0554e5130070967a2a
+  s  = 0x4440f4377606b0eb30bc1ec1fbd522479fae821e67cf42289a106578818e90be
+         8b562e384c456c559eebe7bf96852185cdc52d4a2864b9981b05f1c277116a50aa
+
+ECDH (shared x-coordinate):
+  x  = 0x1bad41ed84bdabdeb50f1c8a8289373b224e65ac7d52ad774e6cb8448b2e6641
+         99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db2475eab
+~~~
+
+# Implementation considerations {#implementation}
+
+Because p is verifiably pseudo-random and not a special-form prime
+({{field-structure}}), field reduction uses generic Montgomery arithmetic (for
+example CIOS); there is no Solinas/Mersenne fast-reduction path. This is the
+deliberate cost of the field-structure hedge -- slower reduction, not larger
+keys. Two properties keep p implementation-friendly:
+
+- p = 3 (mod 4): square roots are a^((p+1)/4) mod p (no Tonelli-Shanks);
+  inversion is a^(p-2) or binary extended GCD (constant time).
+- The modulus leaves spare high bits in the top machine word in both the 64-bit
+  representation (9 limbs, R = 2^576; 55 spare bits) and the 32-bit one
+  (17 limbs, R = 2^544; 23 spare bits), so the "no final subtraction" (noCarry)
+  Montgomery optimisation applies.
+
+The Montgomery constants (-p^-1 mod 2^w and R^2 mod p) derive directly from p.
+Typical hardware mappings: x86-64 CIOS with MULX + ADCX/ADOX; ARM64 with
+MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
+(C/Rust) or math/bits (Go).
+
+## Optional fast doubling via the incidental A = -3 isomorphism {#iso-neg3}
+
+Many secure-element accelerators -- and the NIST prime curves, which all fix
+A = -3 -- exploit the A = -3 point-doubling shortcut: in Jacobian coordinates
+the doubling term 3*X^2 + A*Z^4 collapses to 3*(X - Z^2)*(X + Z^2), saving work
+per doubling. ck521r1 does NOT set A = -3 (A is verifiably pseudo-random; see
+{{thesis}}), but A/(-3) is a quadratic residue mod p, so the curve is
+F_p-isomorphic to a curve with coefficient -3: because p = 3 (mod 4) a quadratic
+residue is also a fourth power, so there is u with u^4 = -3/A, and the map
+(x, y) -> (u^2*x, u^3*y) carries E onto y^2 = x^3 - 3*x + B'' with B'' = B*u^6
+(so A'' = A*u^4 = -3). (Numerically verified for ck521r1.)
+
+An implementation MAY therefore run its inner doubling on the A = -3 model --
+transform the input point once, compute with the A = -3 shortcut, transform the
+result back -- to obtain the accelerator's fast-doubling path. This is an
+OPTIONAL efficiency choice and a private implementation detail: it changes
+nothing on the wire and nothing about the specified curve. The domain
+parameters, encodings and test vectors remain those of ck521r1 with A as given
+in {{parameters}}; implementations that do not use the transform compute with
+the generic A directly. The security posture is unaffected -- A remains
+verifiably pseudo-random and is not selected for this relationship (see
+{{field-structure}}); the isomorphism is an available benefit of a random A,
+not a chosen hook.
+
+Two independent reference implementations (C and Go, CIOS Montgomery) reproduce
+the base point G from (p, A, B); ECDH (shared-secret agreement) and ECDSA (valid
+signature plus negative cases) pass. The reproducible vectors are in
+{{test-vectors}}.
+
+# IANA Considerations
+
+This document has no IANA actions. An object identifier for ck521r1 is assigned
+under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142 (specific leaf to be
+defined; see {{parameters}}) and is out of scope for IANA.
+
+# Security Considerations Summary
+
+ck521 provides a conservative, rigid, structure-free 521-bit curve with a
+prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1.
+Its assurance rests on the verified structural properties of {{criteria}}, on
+the pre-commitment condition of {{predicate-binding}}, and on independent
+verification ({{verification}}); not on the absence of a currently known
+attack.
+
+--- back
+
+# Scan log / null result (prototype) {#scan-log}
+
+This appendix records the earlier PROTOTYPE's bounded search; it is historical
+context, not a property of the final ck521r1 (which has a prime twist). For the
+prototype, a bounded search for a superior curve or a prime twist was run over
+the index window [172705 .. 360372], covering (and slightly exceeding) the
+pre-committed bound of twice the first-hit index (345410). Qualifying hits
+observed:
+
+~~~
+  i        twistRem   twist_prime   note
+  172705   518 bit    no            selected (prototype, minimal B)
+  194647   509 bit    no            inferior
+  203904   516 bit    no            inferior
+  222833   515 bit    no            inferior
+  299275   508 bit    no            inferior
+  360372   516 bit    no            inferior
+~~~
+
+No prime twist was observed in the prototype's window, and no curve with a
+twist larger than 518 bit. This is a bounded empirical null result over that
+scanned window. The later generic common-seed run (a different parameter set,
+tag ck521r1-20261210T2300Z) DID obtain a prime twist within the first few
+qualifying candidates; that curve is the final ck521r1 ({{curve-status}},
+{{prime-twist}}). The prototype scan therefore records only that prime twists
+were not found in that particular window -- not that they are rare.
+
+# Reproduction scripts {#reproduction}
+
+- `curvegen521.py` -- generation (seed, p, A, minimal-B search, criteria,
+  per-hit verification).
+- `verify521.py`   -- structural verification ({{criteria}}, {{verification}}).
+- `curvetests.py`  -- functional ECDH/ECDSA tests and KAT vectors
+                      ({{test-vectors}}).
+
+Frozen reference versions (SHA-256 of the exact files that produced the
+parameters and vectors in this document):
+
+~~~
+curvegen521.py  24dc36d8bf641cf86261d91baf430cca036907e0cce1d7e9a54c635b901296d8
+verify521.py    e407327e2ac1b7dae3bd48656d732b132a1eb04840a211e9fd0c53338466f6fe
+curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
+~~~
+
+A reviewer confirms the reference tools by re-computing these digests over the
+published files. Any change to a script yields a different digest and requires
+re-freezing.
+
+# Acknowledgements
+
+The author thanks the friends and colleagues who gave support and feedback
+during this work. They are not named individually at this stage.
+
+The derivation and the verification tooling ({{reproduction}}) were developed
+with the help of an AI assistant; all domain parameters and security-relevant
+claims in this document were independently re-computed and checked by the
+author.
