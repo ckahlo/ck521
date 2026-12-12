@@ -6,3 +6,7 @@ fp521_ref
 .DS_Store
 venv/
 *.pdf
+impl/javacard/.tools/
+impl/javacard/.jckit/
+impl/javacard/build/
+impl/javacard/*.cap

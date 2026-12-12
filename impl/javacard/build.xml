@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- ck521r1 Java Card build (ant-javacard). Run `make deps` first. -->
+<project name="ck521-javacard" default="cap" basedir=".">
+  <property name="ant-javacard.jar" location=".tools/ant-javacard.jar"/>
+  <property name="jckit" location=".jckit/jc305u3_kit"/>
+
+  <taskdef name="javacard"
+           classname="pro.javacard.ant.JavaCard"
+           classpath="${ant-javacard.jar}"/>
+
+  <target name="cap">
+    <javacard jckit="${jckit}">
+      <!-- RID D2 76 00 00 93 (registered to Kahlo/VX4) + PIX; adjust AIDs as needed -->
+      <cap package="net.vx4.ck521"
+           aid="D2760000930101"
+           version="1.0"
+           output="ck521.cap"
+           sources="."
+           classes="build">
+        <applet class="net.vx4.ck521.CK521Applet" aid="D276000093010101"/>
+      </cap>
+    </javacard>
+  </target>
+
+  <target name="clean">
+    <delete dir="build"/>
+    <delete file="ck521.cap"/>
+  </target>
+</project>
