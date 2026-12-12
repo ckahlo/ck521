@@ -1,12 +1,18 @@
-# ck521r1 — ARMv7 / 32-bit (ARM32) (sample implementation template)
+# ck521r1 -- ARM32 / ARMv7 field arithmetic
 
-**Status: TEMPLATE / TODO.** Placeholder for a platform-optimised field/curve
-implementation. Field constants and the correctness oracle are in
-`../../reference/fieldarith/ck521r1-montgomery.md` and `../../reference/`.
-Validate any implementation against `../../test-vectors/ck521r1-kat.json`
-and `tools/verify521.py`.
+`fp521_arm32.c` -- F_p arithmetic for ck521r1, 17 x 32-bit limbs, R = 2^544,
+Montgomery (schoolbook multiply + reduction). Portable C; the 32x32+acc inner
+step is exactly what ARMv7 `UMAAL` implements (one instruction, no carry
+handling). The modulus has 23 spare bits in the top limb (noCarry applies).
+Suited to 32-bit IoT MCUs (Cortex-A32/-R/-M with UMAAL).
 
-- Representation: 17 x 32-bit limbs, R = 2^544 (23 spare top bits -> noCarry).
-- Core multiply primitive: `UMAAL` (32x32 + 32 + 32 -> 64, no carry handling).
-- CIOS Montgomery; constants `Q32`, `QINV_NEG32`, `R2_32`, `ONE_MONT32`.
+Build & self-test (host or target):
+```
+gcc -O2 -o fp521_arm32 fp521_arm32.c && ./fp521_arm32
+```
+Same checks as the ARM64 file, incl. reproduction of the base-point Gy. The
+32-bit Montgomery constants were cross-checked against
+`../../reference/fieldarith/ck521r1-montgomery.md` and verified here on x86-64.
 
+Optional next step (not included, verify on target): the inner multiply as
+`UMAAL`-based assembly (umull/umaal), or a generated field.
