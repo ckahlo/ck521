@@ -85,7 +85,7 @@ def main():
         "curve_tag": "ck521r1-20261210T2300Z",
         "p": hex(p), "n": hex(n), "t": str(t), "D": str(D), "D_hex": hex(D),
         "D_bits": D.bit_length(), "D_sha256": SHA_D,
-        "trial_bound": hex(L), "stage1_smallest_factor": sm,
+        "trial_bound": hex(L), "trial_bits": a.trial_bits, "stage1_smallest_factor": sm,
         "factors": cert.get("factors", []),
         "cofactor": cert.get("cofactor", str(D)),
         "ideal_l": l, "ideal_N": a.ideal_N,
