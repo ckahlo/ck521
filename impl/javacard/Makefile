@@ -12,7 +12,10 @@
 #   make clean     remove build artefacts
 
 ANT      ?= ant
-GP       ?= java -jar .tools/gp.jar
+# GlobalPlatformPro needs Java 11+, but the JC 3.0.5 converter needs Java 8.
+# Keep the build on Java 8 (PATH java / JAVA_HOME) and point GP_JAVA at a JDK >= 11.
+GP_JAVA  ?= java
+GP       ?= $(GP_JAVA) -jar .tools/gp.jar
 
 .PHONY: all deps build install clean
 all: build
