@@ -3,9 +3,9 @@
 Reference curve definition, a minimal demonstrator applet, and a build.
 
 ## Files
-- `CK521R1.java`     -- explicit ck521r1 domain parameters (p, A, B, G, n, cofactor)
+- `src/net/vx4/ck521/CK521R1.java`     -- explicit ck521r1 domain parameters (p, A, B, G, n, cofactor)
                         as 66-octet big-endian arrays; `applyTo(ECKey)` loads them.
-- `CK521Applet.java` -- minimal applet: builds a 521-bit EC key pair on ck521r1 at
+- `src/net/vx4/ck521/CK521Applet.java` -- minimal applet: builds a 521-bit EC key pair on ck521r1 at
                         install and returns the public point W on INS 0x01.
 - `Makefile`, `build.xml`, `install-deps.sh` -- build (ant-javacard).
 
