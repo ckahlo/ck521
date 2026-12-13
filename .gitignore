@@ -10,3 +10,6 @@ impl/javacard/.tools/
 impl/javacard/.jckit/
 impl/javacard/build/
 impl/javacard/*.cap
+tools/cm/cm_cert.json
+tools/cm/cm_ecm.jsonl
+tools/cm/__pycache__/
