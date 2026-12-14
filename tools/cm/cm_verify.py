@@ -40,7 +40,7 @@ def main():
     for f in cert.get("factors", []):
         if not int(pari.isprime(pari(int(f["prime"])))): c3=False
     cof = int(cert.get("cofactor", str(D)))
-    if cert.get("cofactor_prime") and cof>1:
+    if cof>1:
         if not int(pari.isprime(pari(cof))): c3=False
     ok&=c3
     print("Primbeweise (APR-CL) wiederholt: %s" % ("OK" if c3 else "FAIL"))

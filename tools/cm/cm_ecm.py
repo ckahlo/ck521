@@ -58,7 +58,6 @@ def main():
     def save():
         cert["factors"] = [{"prime":str(p),"exp":e} for p,e in sorted(factors.items())]
         cert["cofactor"] = str(cof); cert["cofactor_bits"] = cof.bit_length()
-        cert["cofactor_prime"] = (cof==1) or bool(int(pari.isprime(pari(cof))))
         odd = 1
         for p,e in factors.items():
             if e % 2: odd *= p

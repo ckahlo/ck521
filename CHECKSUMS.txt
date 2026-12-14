@@ -1,0 +1,7 @@
+# SHA-256 der Referenzskripte == Frozen-Block in spec/draft-kahlo-ck521-00.md
+cf92b2a641befa062e9a5358681175ec9ba1f736042e35b8ea3fce904a6ad485  curvegen521.py
+e407327e2ac1b7dae3bd48656d732b132a1eb04840a211e9fd0c53338466f6fe  verify521.py
+2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04  curvetests.py
+098c058b3ee9825b4bf2f98457447272799fcfde8262b8d536448a714739d8e8  cm_disc.py
+f2cf62cdd96d9ac812ad7aa8036231f70a0ee972f9243141c79b0eada69bd80d  cm_ecm.py
+af4dc045be8a9e1b6f2d09aa52a8740c1ad21208bb3069313592edb8645fee3e  cm_verify.py

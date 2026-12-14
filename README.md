@@ -27,7 +27,7 @@ chosen for it.
 
 `params/ck521r1.txt` (human-readable) and `params/ck521r1.json` (machine-readable).
 The base point G sits at the smallest admissible x-coordinate, X = 1; compressed
-it is `0x02 || 0x01`.
+it is `0x02 || 00..01` (the full 66-octet X for x=1; SEC1 67 octets).
 
 ## Verify it yourself
 

@@ -101,13 +101,16 @@ def gen_prime_smallest(bits):
 
 def constant_seed(name, nbits=512):
     # nothing-up-my-sleeve: erste nbits Bit des Nachkomma-Anteils einer oeffentlichen Konstante.
-    from gmpy2 import mpfr, const_pi, exp, sqrt, floor, get_context
-    get_context().precision = nbits + 64
+    from gmpy2 import mpfr, const_pi, exp, sqrt, floor, get_context, mpz
+    get_context().precision = nbits + 128
     c = {"pi": lambda: const_pi(),
          "e": lambda: exp(mpfr(1)),
          "sqrt2": lambda: sqrt(mpfr(2))}[name]()
     frac = c - floor(c)
-    v = int(frac * (mpfr(2) ** nbits))
+    # exakte Integer-Rundung (round-half-up) statt Float-Artefakt:
+    # C = round(frac * 2^nbits) = (floor(frac * 2^(nbits+1)) + 1) >> 1
+    low = mpz(floor(frac * (mpfr(2) ** (nbits + 1))))
+    v = int((low + 1) >> 1)
     return v.to_bytes((nbits + 7) // 8, "big")
 
 def build_abseed(abprefix, ab_constant, abseed):
