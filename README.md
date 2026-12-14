@@ -5,6 +5,17 @@ field, built for secure elements and their accelerators, which compute
 short-Weierstrass arithmetic natively. The concrete curve is **ck521r1**
 (tag `ck521r1-20261210T2300Z`).
 
+## The draft
+
+The specification lives in `spec/`, source and rendered forms side by side:
+
+- [`spec/draft-kahlo-ck521-00.html`](spec/draft-kahlo-ck521-00.html) -- rendered HTML (self-contained)
+- [`spec/draft-kahlo-ck521-00.txt`](spec/draft-kahlo-ck521-00.txt) -- plain-text Internet-Draft
+- [`spec/draft-kahlo-ck521-00.xml`](spec/draft-kahlo-ck521-00.xml) -- xml2rfc v3
+- [`spec/draft-kahlo-ck521-00.md`](spec/draft-kahlo-ck521-00.md) -- kramdown-rfc source
+
+The rendered files are regenerated from the Markdown source with `./build-rfc.sh`.
+
 ## Design
 
 One goal -- structure-freeness (nothing-up-my-sleeve) -- for every parameter,
@@ -48,7 +59,7 @@ known-answer vectors: `tools/curvetests.py` (see `tools/README.md`).
 ## Layout
 
 ```
-spec/          specification (Internet-Draft form; IETF Trust terms)
+spec/          specification: MD source + rendered HTML/TXT/XML (Internet-Draft form; IETF Trust terms)
 params/        domain parameters (txt + json)
 test-vectors/  ECDSA / ECDH known-answer vectors
 tools/         reference generation & verification (frozen; SHA-256 in tools/README.md)
