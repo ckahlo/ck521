@@ -1,6 +1,6 @@
 # Reference generation & verification tools
 
-Frozen reference versions (SHA-256) -- these exact files produced the parameters and
+Frozen reference versions (SHA-256) -- these files reproduce the parameters and
 vectors in `../spec/` and `../test-vectors/`:
 
 ```

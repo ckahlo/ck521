@@ -861,7 +861,7 @@ p * m' = -1 (mod 2^w). Limb layout: 9 x 64 and 17 x 32 respectively.
 - `curvetests.py`  -- functional ECDH/ECDSA tests and KAT vectors
                       ({{test-vectors}}).
 
-Frozen reference versions (SHA-256 of the exact files that produced the
+Frozen reference versions (SHA-256 of the reference files that reproduce the
 parameters and vectors in this document):
 
 ~~~
