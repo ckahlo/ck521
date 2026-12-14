@@ -1224,8 +1224,8 @@ Appendix C.  Reproduction scripts
    *  curvetests.py -- functional ECDH/ECDSA tests and KAT vectors
       (Section 7).
 
-   Frozen reference versions (SHA-256 of the exact files that produced
-   the parameters and vectors in this document):
+   Frozen reference versions (SHA-256 of the reference files that
+   reproduce the parameters and vectors in this document):
 
 
 

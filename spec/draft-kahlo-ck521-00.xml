@@ -1028,7 +1028,7 @@ per-hit verification).</t>
                     (<xref target="test-vectors"/>).</t>
 </list></t>
 
-<t>Frozen reference versions (SHA-256 of the exact files that produced the
+<t>Frozen reference versions (SHA-256 of the reference files that reproduce the
 parameters and vectors in this document):</t>
 
 <figure><artwork><![CDATA[
@@ -1476,20 +1476,20 @@ uIWhiO7hxG9hXhS+mB1LhSkkBd5aLX4F5qbveoykTDr/opf/6CZputPZChyj
 vQ3WDVuqYzKRyX8yVgSmqGFVCSqENnOmXLrppVRwcFYaJaayHRkMtmVyz3yg
 8exmx8KMRx0iT18rhI2kgyfXEY0+dFU3Q5mmoGYobD05bWtYgqiQmF2KrB17
 WnMD0uvw9IBj41AecOpJ4DalBiOwnYnVfvrEeNMMDEo2HcP06Dd4wp4BeoZw
-4vvLd0OSgDj53+zY9EfW/g0lcVm+Di03Ok7XwBRj09INW2KC5Fybir4hjYRs
-h/HKS1yNcTqQOmO5EQxjmuKfEGWdB0Ugk8gvVC29JFC5jEPgkJkPxKYw3u7X
-2Pw2CoDJFplCxqpAb5cY0s9ix8Y23KyKgC8FqQpkCfyzkios4LkkTir4uvCB
-P/iq8KIs8mTg+yqvK6+MwxBjyEkNTMQZ0Y2hhzdhejGIHaXyLIiLqKiDOscm
-0MCsAvi/PK/LulJZkARFVsXYlTmTqQ+cLK8ylTkD0unjqIOyToKyAlFX5bIE
-aSSrVMrMC5MghM160oOpUpgkiEI/8ss0B+YDkiDJiyrzKsdGOhxQ1lFVelFc
-qAxEEojNOqi8XMo4kHiHZenLKgCelxUFMOw89MM4D1RVZEkU10qFuq+EwToY
-MMDLGEtV1CFAL1cpyCoZlrIIcmCpVeyDUCh84LlFHmFOR6UKpVSaqTqWVVJ5
-EfPIy/Eao6GF6f2sIypSZPsTVBJ9VWBnuuR2xsAARBsv7EJURB+UnX4oNds7
-lXloOu7SDViceeho180/MWqBHPSyRD/EWumrbjqdIXvoVy3bRh+0lUBBU31H
-X7teK3lDatWqFTeY+4dVEFgQTYmkwE3JlVEd9rwzLmDm7DZW5CmBR25YF2s+
-Uu43Nf/jp4n3DAXkw/XYJqAw4aYITrL177d8J62vwr5d7U5VzuCCp7YplOEv
-Ll8IbtlJzdMx9nT/UltyIpgKhz2Y41jj4ui6mmOS50nv9202uudwy+GQkOYw
-uM+d/xdK43zbtLYAAA==
+4vvLd0OSgDj53+zY9EfW/g0lcVm+Di03Ok7XwBRjvejxkbpZm6q+QQyyATHe
+e4lLMp4H0mksX4LhTlMkFKKs86AIZBL5haqllwQql3EIbDLzgeIUBt39Gjvg
+RgFw2iJTyF0VKO8S4/pZ7NgohztWETCnIFWBLIGJVlKFBTyXxEkFXxc+MAlf
+FV6URZ4MfF/ldeWVcRhiIDmpgZM4I84xCPE6TC8G2aNUngVxERV1UOfYCRo4
+VgD/l+d1WVcqC5KgyKoYWzNnMvWBneVVpjJnwDx9JnVQ1klQViDvqlyWIJJk
+lUqZeWEShLBZT3owVQqTBFHoR36Z5sCBQBwkeVFlXuXYmIcDyjqqSi+KC5WB
+XALZWQeVl0sZBxIvsix9WQXA+LKiAK6dh34Y54GqiiyJ4lqpUDeXMKgHAwZ4
+I2OpijoE6OUqBYElw1IWQQ58tYp9kAyFD4y3yCNM7KhUoZRKM1XHskoqL2JG
+eTneZTT0Mb2fekSVimyEgl6i7wvsTKvczlgZgGjjrV2Ii+iIsnMQpeZ9p9IP
+TdtdugaL0w8d7b/5J4YukI1eluiMWCt9302n02QP/aplA+mDNhUocqov6mvX
+ayVvSLdateIGEwCxFAKroimbFFgq+TOqw553xlXMnOLG2jxl8cgNK2TNR0oA
+pw6A/DQxoKGKfLgj20QVJiwVwUkG//2+76T6Vdi8q92pyhn88NQ7hdL8xeUL
+wX07qYM6BqDu32xLngRT5rAHmxwLXRxdXHNM8jzp/ebNRgEdrjocstIcBve5
+8/8CZGEtBbm2AAA=
 
 -->
 
