@@ -741,8 +741,9 @@ keys. Two properties keep p implementation-friendly:
   (17 limbs, R = 2^544; 23 spare bits), so both the "no final subtraction" and
   the "noCarry" Montgomery optimisations apply.
 
-The Montgomery constants (-p^-1 mod 2^w and R^2 mod p) derive directly from p.
-Typical hardware mappings: x86-64 CIOS with MULX + ADCX/ADOX; ARM64 with
+The Montgomery constants (-p^-1 mod 2^w and R^2 mod p) derive directly from p;
+their concrete values for both word widths are given in {{field-arith}} as a
+verification anchor. Typical hardware mappings: x86-64 CIOS with MULX + ADCX/ADOX; ARM64 with
 MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
 (C/Rust) or math/bits (Go).
 
@@ -818,6 +819,36 @@ tag ck521r1-20261210T2300Z) DID obtain a prime twist within the first few
 qualifying candidates; that curve is the final ck521r1 ({{curve-status}},
 {{prime-twist}}). The prototype scan therefore records only that prime twists
 were not found in that particular window -- not that they are rare.
+
+# Montgomery constants for verification {#field-arith}
+
+Field reduction uses generic Montgomery arithmetic ({{implementation}}). The
+constants below derive directly from the field prime p ({{parameters}}) and are
+given here as a verification anchor: any conforming Montgomery implementation
+(for example fiat-crypto word_by_word_montgomery, gnark-crypto, crypto-bigint)
+reproduces them for its word width. The quantity m' (= -p^-1 mod 2^w) is the
+fastest single check; R is the Montgomery form of 1 and R^2 is the
+to-Montgomery conversion constant. These values were computed independently;
+p = 3 (mod 8).
+
+64-bit limbs (9 limbs, R = 2^576):
+
+~~~
+m'  = -p^-1 mod 2^64 = 0x019b3c14b70bd265
+R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b3266e6a869ccf72c2c7bc24b3f589882f1b052896e5653635ed70fe3aa2cb2094812ff675c3a350d782038b2
+R^2 = 2^1152 mod p   = 0x1b337a1786acfc7a1afc695a9e347df1ce35fd17b7fe6df8538a3fc7f7ae6de4b0d072ba706549f586e66ae9bbf679068d23706e1342a7e74e9e0d91b7adabfec89
+~~~
+
+32-bit limbs (17 limbs, R = 2^544):
+
+~~~
+m'  = -p^-1 mod 2^32 = 0xb70bd265
+R   = 2^544  mod p   = 0xfb37373aa96300dc5ab9536c32766696ced30c6c6073065d39d561e84c48dfbbf4ca0d77ddcda5d8bc6ef8c881cad027caff24679949da36bf4e6150137094473c
+R^2 = 2^1088 mod p   = 0x13a4cce4831cef30fd580cd8f9d6fefe7032a2c1ffd5454026dd6b278de4f03eff7563120a543606737f765ae4e2bc5e3dc3344ae9ea6cb52d1e235c204b0e4e175
+~~~
+
+The 32-bit m' is the low word of the 64-bit m'. Verification invariant:
+p * m' = -1 (mod 2^w). Limb layout: 9 x 64 and 17 x 32 respectively.
 
 # Reproduction scripts {#reproduction}
 
