@@ -14,7 +14,7 @@ The specification lives in `spec/`, source and rendered forms side by side:
 - [`spec/draft-kahlo-ck521-00.xml`](spec/draft-kahlo-ck521-00.xml) -- xml2rfc v3
 - [`spec/draft-kahlo-ck521-00.md`](spec/draft-kahlo-ck521-00.md) -- kramdown-rfc source
 
-Rendered online via GitHub Pages (served from the `gh-pages` branch):
+Rendered online via GitHub Pages (served from `/docs` on the `gh-pages` branch):
 <https://ckahlo.github.io/ck521/> (same file also at `/draft-kahlo-ck521-00.html`).
 
 The rendered files are regenerated from the Markdown source with `./build-rfc.sh`.

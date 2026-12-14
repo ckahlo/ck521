@@ -21,10 +21,11 @@ python3 cm_disc.py --stage4              # nur falls Kofaktor vollständig fakto
 python3 cm_verify.py --recheck-trial     # unabhängige Nachprüfung
 ```
 
-## Stand (Stufen 0–2, im Container verifiziert)
+## Stand (Stufen 0–4 verifiziert)
 - Stufe 0: D 523 bit, 158 Stellen, D mod 8 = 3, SHA-256 bestätigt, kein Quadrat/Potenz.
 - Stufe 1: kein Primfaktor < 2³² ⇒ |D_K| > 2³² (Beweis); Watkins 2004 ⇒ h(O_K) > 100 (Beweis).
 - Stufe 2: ℓ = 5, Ordnung der Primform > 10⁷ ⇒ h(ℤ[π]) > 10⁷ (Beweis). Selbsttest −23/−47/−71/−4000000007 bestanden.
-- Stufe 3/4: ECM-Kampagne auf deiner Hardware; S4 (h(O_K) > 10⁷) erst bei vollständiger Faktorisierung.
+- Stufe 3: ECM-Kampagne auf Host-Hardware abgeschlossen — Kofaktor von −D vollständig faktorisiert.
+- Stufe 4: h(O_K) > 10⁷ verifiziert. Werte in `cm_cert.json` und im Draft-Anhang (CM discriminant certificate).
 
 Referenzwerkzeuge: cypari2 2.2.9, PARI 2.19.1, gmpy2 2.3.2.

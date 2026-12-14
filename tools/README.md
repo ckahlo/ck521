@@ -4,7 +4,7 @@ Frozen reference versions (SHA-256) -- these exact files produced the parameters
 vectors in `../spec/` and `../test-vectors/`:
 
 ```
-curvegen521.py  24dc36d8bf641cf86261d91baf430cca036907e0cce1d7e9a54c635b901296d8
+curvegen521.py  cf92b2a641befa062e9a5358681175ec9ba1f736042e35b8ea3fce904a6ad485
 verify521.py    e407327e2ac1b7dae3bd48656d732b132a1eb04840a211e9fd0c53338466f6fe
 curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
 ```
