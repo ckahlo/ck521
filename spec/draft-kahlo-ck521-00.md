@@ -776,6 +776,24 @@ the base point G from (p, A, B); ECDH (shared-secret agreement) and ECDSA (valid
 signature plus negative cases) pass. The reproducible vectors are in
 {{test-vectors}}.
 
+## Implementation status {#impl-status}
+
+Beyond the C and Go reference implementations, ck521r1 has been exercised on a
+commercial secure element: an NXP P71 JavaCard applet, built with the curve's
+explicit domain parameters, passed a functional suite covering on-card key
+generation, ECDH (shared x-coordinate and full point), ECDSA sign and verify
+under SHA-256/384/512, and on-card reproduction of the test vectors of
+{{test-vectors}}. The same suite observed the card's ECDH rejecting invalid
+inputs -- points off the curve, a coordinate x >= p, the all-zero point, and
+wrong-length input.
+
+These are bounded observations (Tier 2, {{tiers}}): they report the behaviour of
+one applet on one secure element, not a property of the curve and not a
+guarantee for other secure elements, whose field arithmetic and point validation
+may differ. They do establish that ck521r1 is implementable on a commercial SE
+using native short-Weierstrass primitives, consistent with the deployment class
+of {{thesis}}.
+
 # IANA Considerations
 
 This document has no IANA actions. An object identifier for ck521r1 is assigned
