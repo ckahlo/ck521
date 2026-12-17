@@ -782,28 +782,45 @@ Beyond the C and Go reference implementations, ck521r1 has been exercised on a
 range of commercial secure elements using only native card primitives, with no
 software big-integer arithmetic in the applet.
 
-On Java Card, a functional suite (37 checks, 38 after a DER-length case was
-added) was run with ck521r1 supplied as explicit domain parameters: on-card key
-generation; ECDH as shared x-coordinate and as full point; ECDSA sign and verify
-under SHA-256/384/512; and on-card reproduction of the test vectors of
-{{test-vectors}}, including a known-answer vector. Of 18 Java Card platforms
-tried, 17 run ck521r1 -- 13 pass the full suite and 4 differ only in one optional
-output format or encoding. The platforms that ran include secure elements from
-NXP (P71, P60, SE051P2, and SN220-class embedded SEs in Samsung phones and
-watches), a Samsung eSE, IDEMIA (ID-One Cosmo v9.2 on an Infineon SLC52), TMC
-(THD89), Thales and G+D eUICCs, and an Infineon-based NFC ring, plus a ZeitControl BasicCard (ZC7.6 REV D)
-running ck521r1 as a custom EC-p curve. One platform cannot run the curve at
-all: the Infineon SLJ52GCA150 offers no 521-bit EC keys
-(NO_SUCH_ALGORITHM) -- not every secure element exposes 521-bit prime-field EC.
+On Java Card, ck521r1 was supplied as explicit domain parameters and a
+functional suite was run on the card: on-card key generation; ECDH as shared
+x-coordinate (ALG_EC_SVDP_DH_PLAIN) and as full point (ALG_EC_SVDP_DH_PLAIN_XY);
+ECDSA sign and verify under SHA-256/384/512; rejection of invalid inputs; and
+on-card reproduction of the test vectors of {{test-vectors}}, including a
+known-answer vector. The suite has 37 checks, 38 after a DER-length case was
+added to the ECDSA test; the Result column gives checks passed over checks run.
 
-Across the platforms that ran the suite, the card's ECDH rejected invalid inputs
--- points off the curve, a coordinate x >= p, the all-zero point, and
-wrong-length input. The observed differences are confined to optional features:
-the ALG_EC_SVDP_DH_PLAIN_XY output absent on two platforms, returning the
-x-coordinate only on one, or returning x || y without the leading 0x04 byte on
-one, and one platform emitting short-form DER length encodings. Point
-decompression is not offered by the Java Card EC APIs; on some platforms it can
-be performed through the RSA engine as a modular exponentiation with modulus p.
+| Platform (chip / product) | Result | Observed deviation / note |
+|---|---|---|
+| NXP P71 (D321 developer card) | 38/38 | decompression via RSA engine (private key) |
+| NXP P60 (JCOP 3) | 37/37 | |
+| NXP SN220, eSE in Galaxy Watch 4 | 38/38 | decompression via RSA engine (public key) |
+| NXP SN220, eSE in Galaxy S23 | 38/38 | decompression via RSA engine (public key) |
+| NXP (IC 09DC), eSE in Galaxy Watch 6 | 38/38 | decompression via RSA engine (public key) |
+| NXP SN220, eSE in Galaxy Watch Ultra 7 | 38/38 | decompression via RSA engine (public key) |
+| Samsung eSE in Galaxy S24 | 37/37 | DH_PLAIN_XY returns x \|\| y without leading 0x04 |
+| Samsung eSE in Galaxy Tab Active 3 | 37/37 | |
+| IDEMIA ID-One Cosmo v9.2 (Infineon SLC52) | 38/38 | |
+| TMC THD89 (THOTH T101) | 37/37 | |
+| Thales eUICC (sysmocom profile) | 38/38 | |
+| Thales eUICC on ST33 (sysmocom profile) | 37/38 | DH_PLAIN_XY returns x only |
+| Lenovo/Thales pluggable eSIM | 38/38 | |
+| G+D eUICC (DTAG profile) | 37/38 | DH_PLAIN_XY not available; decompression via RSA engine |
+| G+D test eUICC (no profile) | 38/38 | decompression via RSA engine |
+| NFC ring (Infineon, IC 7805) | 36/38 | DH_PLAIN_XY not available; one short-form DER length |
+| NXP SE051P2 (J3R351) | 38/38 | decompression via RSA engine |
+| Infineon SLJ52GCA150 | no 521-bit EC | 521-bit EC key build returns NO_SUCH_ALGORITHM |
+| ZeitControl BasicCard ZC7.6 REV D (NXP P5CD081) | KAT pass | ck521r1 as a custom EC-p curve (not Java Card) |
+
+Seventeen of the eighteen Java Card platforms run ck521r1; the Infineon
+SLJ52GCA150 exposes no 521-bit prime-field EC. On the platforms that ran the
+suite, ECDH rejected invalid inputs -- points off the curve, a coordinate
+x >= p, the all-zero point, and wrong-length input. The deviations above are
+confined to optional features (the ALG_EC_SVDP_DH_PLAIN_XY output format and one
+short-form DER length) and are observed behaviour of the specific cards tested,
+not properties of the vendors' other products. Point decompression is not
+offered by the Java Card EC APIs; on some platforms it can be performed through
+the RSA engine as a modular exponentiation with modulus p.
 
 Taken together, this shows ck521r1 is implementable on a broad set of commercial
 secure elements using native short-Weierstrass primitives, consistent with the
