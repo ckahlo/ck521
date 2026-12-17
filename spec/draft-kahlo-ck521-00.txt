@@ -4,8 +4,8 @@
 
 Independent Submission                                          C. Kahlo
 Internet-Draft                                                   VX4.NET
-Intended status: Informational                          15 December 2026
-Expires: 18 June 2027
+Intended status: Informational                          17 December 2026
+Expires: 20 June 2027
 
 
    ck521: A Rigid 521-bit Short-Weierstrass Elliptic Curve for Secure
@@ -46,14 +46,14 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 18 June 2027.
+   This Internet-Draft will expire on 20 June 2027.
 
 
 
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 1]
+Kahlo                     Expires 20 June 2027                  [Page 1]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -103,24 +103,24 @@ Table of Contents
      8.1.  Optional fast doubling via the incidental A = -3
            isomorphism . . . . . . . . . . . . . . . . . . . . . . .  19
      8.2.  Implementation status . . . . . . . . . . . . . . . . . .  20
-   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  20
-   10. Security Considerations Summary . . . . . . . . . . . . . . .  20
-   11. References  . . . . . . . . . . . . . . . . . . . . . . . . .  20
+   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  21
+   10. Security Considerations Summary . . . . . . . . . . . . . . .  21
+   11. References  . . . . . . . . . . . . . . . . . . . . . . . . .  21
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 2]
+Kahlo                     Expires 20 June 2027                  [Page 2]
 
 Internet-Draft                    ck521                    December 2026
 
 
      11.1.  Normative References . . . . . . . . . . . . . . . . . .  21
      11.2.  Informative References . . . . . . . . . . . . . . . . .  21
-   Appendix A.  Scan log / null result (prototype) . . . . . . . . .  21
+   Appendix A.  Scan log / null result (prototype) . . . . . . . . .  22
    Appendix B.  Montgomery constants for verification  . . . . . . .  22
    Appendix C.  Reproduction scripts . . . . . . . . . . . . . . . .  23
-   Appendix D.  Acknowledgements . . . . . . . . . . . . . . . . . .  23
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  23
+   Appendix D.  Acknowledgements . . . . . . . . . . . . . . . . . .  24
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  24
 
 1.  Introduction
 
@@ -165,7 +165,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 3]
+Kahlo                     Expires 20 June 2027                  [Page 3]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -221,7 +221,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 4]
+Kahlo                     Expires 20 June 2027                  [Page 4]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 5]
+Kahlo                     Expires 20 June 2027                  [Page 5]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 6]
+Kahlo                     Expires 20 June 2027                  [Page 6]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 7]
+Kahlo                     Expires 20 June 2027                  [Page 7]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 8]
+Kahlo                     Expires 20 June 2027                  [Page 8]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -501,7 +501,7 @@ h  = 1
 
 
 
-Kahlo                     Expires 18 June 2027                  [Page 9]
+Kahlo                     Expires 20 June 2027                  [Page 9]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 10]
+Kahlo                     Expires 20 June 2027                 [Page 10]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 11]
+Kahlo                     Expires 20 June 2027                 [Page 11]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -669,7 +669,7 @@ h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 12]
+Kahlo                     Expires 20 June 2027                 [Page 12]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 13]
+Kahlo                     Expires 20 June 2027                 [Page 13]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 14]
+Kahlo                     Expires 20 June 2027                 [Page 14]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 15]
+Kahlo                     Expires 20 June 2027                 [Page 15]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 16]
+Kahlo                     Expires 20 June 2027                 [Page 16]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -949,7 +949,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 17]
+Kahlo                     Expires 20 June 2027                 [Page 17]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1005,7 +1005,7 @@ ECDH (shared x-coordinate):
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 18]
+Kahlo                     Expires 20 June 2027                 [Page 18]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 18 June 2027                 [Page 19]
+Kahlo                     Expires 20 June 2027                 [Page 19]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1079,22 +1079,48 @@ Internet-Draft                    ck521                    December 2026
 8.2.  Implementation status
 
    Beyond the C and Go reference implementations, ck521r1 has been
-   exercised on a commercial secure element: an NXP P71 JavaCard applet,
-   built with the curve's explicit domain parameters, passed a
-   functional suite covering on-card key generation, ECDH (shared
-   x-coordinate and full point), ECDSA sign and verify under SHA-
-   256/384/512, and on-card reproduction of the test vectors of
-   Section 7.  The same suite observed the card's ECDH rejecting invalid
-   inputs -- points off the curve, a coordinate x >= p, the all-zero
-   point, and wrong-length input.
+   exercised on a range of commercial secure elements using only native
+   card primitives, with no software big-integer arithmetic in the
+   applet.
 
-   These are bounded observations (Tier 2, Section 6.1): they report the
-   behaviour of one applet on one secure element, not a property of the
-   curve and not a guarantee for other secure elements, whose field
-   arithmetic and point validation may differ.  They do establish that
-   ck521r1 is implementable on a commercial SE using native short-
-   Weierstrass primitives, consistent with the deployment class of
-   Section 1.1.
+   On Java Card, a functional suite (37 checks, 38 after a DER-length
+   case was added) was run with ck521r1 supplied as explicit domain
+   parameters: on-card key generation; ECDH as shared x-coordinate and
+   as full point; ECDSA sign and verify under SHA-256/384/512; and on-
+   card reproduction of the test vectors of Section 7, including a
+   known-answer vector.  Of 18 Java Card platforms tried, 17 run ck521r1
+   -- 13 pass the full suite and 4 differ only in one optional output
+   format or encoding.  The platforms that ran include secure elements
+   from NXP (P71, P60, SE051P2, and SN220-class embedded SEs in Samsung
+   phones and watches), a Samsung eSE, IDEMIA (ID-One Cosmo v9.2 on an
+   Infineon SLC52), TMC (THD89), Thales and G+D eUICCs, and an Infineon-
+   based NFC ring, plus a ZeitControl BasicCard (ZC7.6 REV D) running
+   ck521r1 as a custom EC-p curve.  One platform cannot run the curve at
+   all: the Infineon SLJ52GCA150 offers no 521-bit EC keys
+   (NO_SUCH_ALGORITHM) -- not every secure element exposes 521-bit
+   prime-field EC.
+
+   Across the platforms that ran the suite, the card's ECDH rejected
+   invalid inputs -- points off the curve, a coordinate x >= p, the all-
+   zero point, and wrong-length input.  The observed differences are
+   confined to optional features: the ALG_EC_SVDP_DH_PLAIN_XY output
+   absent on two platforms, returning the x-coordinate only on one, or
+   returning x || y without the leading 0x04 byte on one, and one
+   platform emitting short-form DER length encodings.  Point
+   decompression is not offered by the Java Card EC APIs; on some
+   platforms it can be performed through the RSA engine as a modular
+   exponentiation with modulus p.
+
+   Taken together, this shows ck521r1 is implementable on a broad set of
+   commercial secure elements using native short-Weierstrass primitives,
+   consistent with the deployment class of Section 1.1.
+
+
+
+Kahlo                     Expires 20 June 2027                 [Page 20]
+
+Internet-Draft                    ck521                    December 2026
+
 
 9.  IANA Considerations
 
@@ -1113,14 +1139,6 @@ Internet-Draft                    ck521                    December 2026
    the absence of a currently known attack.
 
 11.  References
-
-
-
-
-Kahlo                     Expires 18 June 2027                 [Page 20]
-
-Internet-Draft                    ck521                    December 2026
-
 
 11.1.  Normative References
 
@@ -1152,6 +1170,14 @@ Internet-Draft                    ck521                    December 2026
               Algorithm (ECDSA)", RFC 6979, DOI 10.17487/RFC6979, August
               2013, <https://www.rfc-editor.org/rfc/rfc6979>.
 
+
+
+
+Kahlo                     Expires 20 June 2027                 [Page 21]
+
+Internet-Draft                    ck521                    December 2026
+
+
    [SafeCurves]
               Bernstein, D. J. and T. Lange, "SafeCurves: choosing safe
               curves for elliptic-curve cryptography", 2013.
@@ -1168,15 +1194,6 @@ Appendix A.  Scan log / null result (prototype)
    curve or a prime twist was run over the index window 172705 ..
    360372, covering (and slightly exceeding) the pre-committed bound of
    twice the first-hit index (345410).  Qualifying hits observed:
-
-
-
-
-
-Kahlo                     Expires 18 June 2027                 [Page 21]
-
-Internet-Draft                    ck521                    December 2026
-
 
      i        twistRem   twist_prime   note
      172705   518 bit    no            selected (prototype, minimal B)
@@ -1209,6 +1226,14 @@ Appendix B.  Montgomery constants for verification
 
    64-bit limbs (9 limbs, R = 2^576):
 
+
+
+
+Kahlo                     Expires 20 June 2027                 [Page 22]
+
+Internet-Draft                    ck521                    December 2026
+
+
 m'  = -p^-1 mod 2^64 = 0x019b3c14b70bd265
 R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b3266e6a869ccf72c2c7bc24b3f589882f1b052896e5653635ed70fe3aa2cb2094812ff675c3a350d782038b2
 R^2 = 2^1152 mod p   = 0x1b337a1786acfc7a1afc695a9e347df1ce35fd17b7fe6df8538a3fc7f7ae6de4b0d072ba706549f586e66ae9bbf679068d23706e1342a7e74e9e0d91b7adabfec89
@@ -1222,17 +1247,6 @@ R^2 = 2^1088 mod p   = 0x13a4cce4831cef30fd580cd8f9d6fefe7032a2c1ffd5454026dd6b2
    The 32-bit m' is the low word of the 64-bit m'.  Verification
    invariant: p * m' = -1 (mod 2^w).  Limb layout: 9 x 64 and 17 x 32
    respectively.
-
-
-
-
-
-
-
-Kahlo                     Expires 18 June 2027                 [Page 22]
-
-Internet-Draft                    ck521                    December 2026
-
 
 Appendix C.  Reproduction scripts
 
@@ -1266,6 +1280,16 @@ curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
    over the published files.  Any change to a script yields a different
    digest and requires re-freezing.
 
+
+
+
+
+
+Kahlo                     Expires 20 June 2027                 [Page 23]
+
+Internet-Draft                    ck521                    December 2026
+
+
 Appendix D.  Acknowledgements
 
    The author thanks the friends and colleagues who gave support and
@@ -1282,14 +1306,6 @@ Author's Address
    Christian Kahlo
    VX4.NET
    Email: ck@vx4.de
-
-
-
-Kahlo                     Expires 18 June 2027                 [Page 23]
-
-Internet-Draft                    ck521                    December 2026
-
-
    URI:   https://github.com/ckahlo/ck521
 
 
@@ -1325,20 +1341,4 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Kahlo                     Expires 18 June 2027                 [Page 24]
+Kahlo                     Expires 20 June 2027                 [Page 24]

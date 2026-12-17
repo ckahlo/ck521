@@ -779,20 +779,35 @@ signature plus negative cases) pass. The reproducible vectors are in
 ## Implementation status {#impl-status}
 
 Beyond the C and Go reference implementations, ck521r1 has been exercised on a
-commercial secure element: an NXP P71 JavaCard applet, built with the curve's
-explicit domain parameters, passed a functional suite covering on-card key
-generation, ECDH (shared x-coordinate and full point), ECDSA sign and verify
-under SHA-256/384/512, and on-card reproduction of the test vectors of
-{{test-vectors}}. The same suite observed the card's ECDH rejecting invalid
-inputs -- points off the curve, a coordinate x >= p, the all-zero point, and
-wrong-length input.
+range of commercial secure elements using only native card primitives, with no
+software big-integer arithmetic in the applet.
 
-These are bounded observations (Tier 2, {{tiers}}): they report the behaviour of
-one applet on one secure element, not a property of the curve and not a
-guarantee for other secure elements, whose field arithmetic and point validation
-may differ. They do establish that ck521r1 is implementable on a commercial SE
-using native short-Weierstrass primitives, consistent with the deployment class
-of {{thesis}}.
+On Java Card, a functional suite (37 checks, 38 after a DER-length case was
+added) was run with ck521r1 supplied as explicit domain parameters: on-card key
+generation; ECDH as shared x-coordinate and as full point; ECDSA sign and verify
+under SHA-256/384/512; and on-card reproduction of the test vectors of
+{{test-vectors}}, including a known-answer vector. Of 18 Java Card platforms
+tried, 17 run ck521r1 -- 13 pass the full suite and 4 differ only in one optional
+output format or encoding. The platforms that ran include secure elements from
+NXP (P71, P60, SE051P2, and SN220-class embedded SEs in Samsung phones and
+watches), a Samsung eSE, IDEMIA (ID-One Cosmo v9.2 on an Infineon SLC52), TMC
+(THD89), Thales and G+D eUICCs, and an Infineon-based NFC ring, plus a ZeitControl BasicCard (ZC7.6 REV D)
+running ck521r1 as a custom EC-p curve. One platform cannot run the curve at
+all: the Infineon SLJ52GCA150 offers no 521-bit EC keys
+(NO_SUCH_ALGORITHM) -- not every secure element exposes 521-bit prime-field EC.
+
+Across the platforms that ran the suite, the card's ECDH rejected invalid inputs
+-- points off the curve, a coordinate x >= p, the all-zero point, and
+wrong-length input. The observed differences are confined to optional features:
+the ALG_EC_SVDP_DH_PLAIN_XY output absent on two platforms, returning the
+x-coordinate only on one, or returning x || y without the leading 0x04 byte on
+one, and one platform emitting short-form DER length encodings. Point
+decompression is not offered by the Java Card EC APIs; on some platforms it can
+be performed through the RSA engine as a modular exponentiation with modulus p.
+
+Taken together, this shows ck521r1 is implementable on a broad set of commercial
+secure elements using native short-Weierstrass primitives, consistent with the
+deployment class of {{thesis}}.
 
 # IANA Considerations
 
