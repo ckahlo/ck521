@@ -1095,25 +1095,25 @@ Internet-Draft                    ck521                    December 2026
     +=======================+===========+============================+
     | Platform              | Result    | Note                       |
     +=======================+===========+============================+
-    | D321 (NXP P71)        | pass      | private key, 528-bit       |
+    | NXP P71 D321          | pass      | private key, 528-bit       |
     +-----------------------+-----------+----------------------------+
     | NXP P60               | pass      |                            |
     +-----------------------+-----------+----------------------------+
-    | Galaxy Watch 4 (NXP   | pass      | public key, 528-bit        |
-    | SN220)                |           |                            |
+    | Galaxy Watch 4, NXP   | pass      | public key, 528-bit        |
+    | SN220                 |           |                            |
     +-----------------------+-----------+----------------------------+
-    | Galaxy S23 (NXP       | pass      | public key                 |
-    | SN220)                |           |                            |
+    | Galaxy S23, NXP SN220 | pass      | public key                 |
     +-----------------------+-----------+----------------------------+
-    | Galaxy Watch 6 (NXP   | pass      | public key                 |
-    | 09DC)                 |           |                            |
+    | Galaxy Watch 6, NXP   | pass      | public key                 |
+    | eSE                   |           |                            |
     +-----------------------+-----------+----------------------------+
-    | Galaxy Watch Ultra 7  | pass      | public key                 |
-    | (NXP SN220)           |           |                            |
+    | Galaxy Watch Ultra 7, | pass      | public key                 |
+    | NXP SN220             |           |                            |
     +-----------------------+-----------+----------------------------+
-    | Galaxy S24 (Samsung   | pass      | DH_PLAIN_XY returns x || y |
-    | eSE)                  |           | without leading 0x04       |
+    | Galaxy S24, Samsung   | pass      | DH_PLAIN_XY returns x || y |
+    | eSE                   |           | without leading 0x04       |
     +-----------------------+-----------+----------------------------+
+    | Galaxy Tab Active 3,  | pass      |                            |
 
 
 
@@ -1122,31 +1122,29 @@ Kahlo                     Expires 20 June 2027                 [Page 20]
 Internet-Draft                    ck521                    December 2026
 
 
-    | Galaxy Tab Active 3   | pass      |                            |
-    | (Samsung eSE)         |           |                            |
+    | Samsung eSE           |           |                            |
     +-----------------------+-----------+----------------------------+
     | IDEMIA ID-One Cosmo   | pass      |                            |
-    | v9.2 (Infineon SLC52) |           |                            |
+    | v9.2, Infineon SLC52  |           |                            |
     +-----------------------+-----------+----------------------------+
-    | THOTH T101 (TMC       | pass      |                            |
-    | THD89)                |           |                            |
+    | THOTH T101, TMC THD89 | pass      |                            |
     +-----------------------+-----------+----------------------------+
     | Thales eUICC          | pass      |                            |
     +-----------------------+-----------+----------------------------+
-    | Thales eUICC (STMicro | pass      | DH_PLAIN_XY returns x only |
-    | ST33)                 |           |                            |
+    | Thales eUICC, STMicro | pass      | DH_PLAIN_XY returns x only |
+    | ST33                  |           |                            |
     +-----------------------+-----------+----------------------------+
-    | Lenovo pluggable eSIM | pass      |                            |
-    | (Thales eUICC)        |           |                            |
+    | Lenovo pluggable      | pass      |                            |
+    | eSIM, Thales eUICC    |           |                            |
     +-----------------------+-----------+----------------------------+
-    | G+D eUICC             | pass      | DH_PLAIN_XY not available; |
+    | G+D eUICC, Infineon   | pass      | DH_PLAIN_XY not available; |
     |                       |           | private key, 528-bit       |
     +-----------------------+-----------+----------------------------+
-    | G+D eUICC (test       | pass      | private key, 528-bit       |
-    | sample)               |           |                            |
+    | G+D eUICC test        | pass      | private key, 528-bit       |
+    | sample, Infineon      |           |                            |
     +-----------------------+-----------+----------------------------+
-    | NFC ring (Infineon    | pass      | DH_PLAIN_XY not available; |
-    | 7805)                 |           | one short-form DER length  |
+    | NFC ring, Infineon    | pass      | DH_PLAIN_XY not available; |
+    |                       |           | one short-form DER length  |
     +-----------------------+-----------+----------------------------+
     | NXP SE051P2           | pass      | private key, 528-bit       |
     +-----------------------+-----------+----------------------------+
@@ -1154,7 +1152,7 @@ Internet-Draft                    ck521                    December 2026
     |                       | supported | (NO_SUCH_ALGORITHM)        |
     +-----------------------+-----------+----------------------------+
     | ZeitControl BasicCard | pass      | ck521r1 as a custom EC-p   |
-    | ZC7.6 D (NXP P5CD081) |           | curve (not Java Card)      |
+    | ZC7.6 D, NXP P5CD081  |           | curve (not Java Card)      |
     +-----------------------+-----------+----------------------------+
 
                                  Table 1
@@ -1168,7 +1166,9 @@ Internet-Draft                    ck521                    December 2026
    and are observed behaviour of the specific cards tested, not
    properties of the vendors' other products.
 
-
+   Taken together, this shows ck521r1 is implementable on a broad set of
+   commercial secure elements using native short-Weierstrass primitives,
+   consistent with the deployment class of Section 1.1.
 
 
 
@@ -1177,10 +1177,6 @@ Kahlo                     Expires 20 June 2027                 [Page 21]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   Taken together, this shows ck521r1 is implementable on a broad set of
-   commercial secure elements using native short-Weierstrass primitives,
-   consistent with the deployment class of Section 1.1.
 
 9.  IANA Considerations
 
@@ -1225,6 +1221,10 @@ Internet-Draft                    ck521                    December 2026
               RFC 5639, DOI 10.17487/RFC5639, March 2010,
               <https://www.rfc-editor.org/rfc/rfc5639>.
 
+   [RFC6979]  Pornin, T., "Deterministic Usage of the Digital Signature
+              Algorithm (DSA) and Elliptic Curve Digital Signature
+              Algorithm (ECDSA)", RFC 6979, DOI 10.17487/RFC6979, August
+              2013, <https://www.rfc-editor.org/rfc/rfc6979>.
 
 
 
@@ -1233,11 +1233,6 @@ Kahlo                     Expires 20 June 2027                 [Page 22]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   [RFC6979]  Pornin, T., "Deterministic Usage of the Digital Signature
-              Algorithm (DSA) and Elliptic Curve Digital Signature
-              Algorithm (ECDSA)", RFC 6979, DOI 10.17487/RFC6979, August
-              2013, <https://www.rfc-editor.org/rfc/rfc6979>.
 
    [SafeCurves]
               Bernstein, D. J. and T. Lange, "SafeCurves: choosing safe
@@ -1282,6 +1277,11 @@ Appendix B.  Montgomery constants for verification
    word_by_word_montgomery, gnark-crypto, crypto-bigint) reproduces them
    for its word width.  The quantity m' (= -p^-1 mod 2^w) is the fastest
    single check; R is the Montgomery form of 1 and R^2 is the to-
+   Montgomery conversion constant.  These values were computed
+   independently; p = 3 (mod 8).
+
+   64-bit limbs (9 limbs, R = 2^576):
+
 
 
 
@@ -1289,11 +1289,6 @@ Kahlo                     Expires 20 June 2027                 [Page 23]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   Montgomery conversion constant.  These values were computed
-   independently; p = 3 (mod 8).
-
-   64-bit limbs (9 limbs, R = 2^576):
 
 m'  = -p^-1 mod 2^64 = 0x019b3c14b70bd265
 R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b3266e6a869ccf72c2c7bc24b3f589882f1b052896e5653635ed70fe3aa2cb2094812ff675c3a350d782038b2
@@ -1337,6 +1332,11 @@ cm_ecm.py       f2cf62cdd96d9ac812ad7aa8036231f70a0ee972f9243141c79b0eada69bd80d
 cm_verify.py    af4dc045be8a9e1b6f2d09aa52a8740c1ad21208bb3069313592edb8645fee3e
 curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
 
+   A reviewer confirms the reference tools by re-computing these digests
+   over the published files.  Any change to a script yields a different
+   digest and requires re-freezing.
+
+
 
 
 
@@ -1345,10 +1345,6 @@ Kahlo                     Expires 20 June 2027                 [Page 24]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   A reviewer confirms the reference tools by re-computing these digests
-   over the published files.  Any change to a script yields a different
-   digest and requires re-freezing.
 
 Appendix D.  Acknowledgements
 
@@ -1367,6 +1363,10 @@ Author's Address
    VX4.NET
    Email: ck@vx4.de
    URI:   https://github.com/ckahlo/ck521
+
+
+
+
 
 
 

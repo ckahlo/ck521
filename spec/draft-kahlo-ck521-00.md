@@ -792,25 +792,25 @@ RSA key used.
 
 | Platform | Result | Note |
 |---|---|---|
-| D321 (NXP P71) | pass | private key, 528-bit |
+| NXP P71 D321 | pass | private key, 528-bit |
 | NXP P60 | pass | |
-| Galaxy Watch 4 (NXP SN220) | pass | public key, 528-bit |
-| Galaxy S23 (NXP SN220) | pass | public key |
-| Galaxy Watch 6 (NXP 09DC) | pass | public key |
-| Galaxy Watch Ultra 7 (NXP SN220) | pass | public key |
-| Galaxy S24 (Samsung eSE) | pass | DH_PLAIN_XY returns x \|\| y without leading 0x04 |
-| Galaxy Tab Active 3 (Samsung eSE) | pass | |
-| IDEMIA ID-One Cosmo v9.2 (Infineon SLC52) | pass | |
-| THOTH T101 (TMC THD89) | pass | |
+| Galaxy Watch 4, NXP SN220 | pass | public key, 528-bit |
+| Galaxy S23, NXP SN220 | pass | public key |
+| Galaxy Watch 6, NXP eSE | pass | public key |
+| Galaxy Watch Ultra 7, NXP SN220 | pass | public key |
+| Galaxy S24, Samsung eSE | pass | DH_PLAIN_XY returns x \|\| y without leading 0x04 |
+| Galaxy Tab Active 3, Samsung eSE | pass | |
+| IDEMIA ID-One Cosmo v9.2, Infineon SLC52 | pass | |
+| THOTH T101, TMC THD89 | pass | |
 | Thales eUICC | pass | |
-| Thales eUICC (STMicro ST33) | pass | DH_PLAIN_XY returns x only |
-| Lenovo pluggable eSIM (Thales eUICC) | pass | |
-| G+D eUICC | pass | DH_PLAIN_XY not available; private key, 528-bit |
-| G+D eUICC (test sample) | pass | private key, 528-bit |
-| NFC ring (Infineon 7805) | pass | DH_PLAIN_XY not available; one short-form DER length |
+| Thales eUICC, STMicro ST33 | pass | DH_PLAIN_XY returns x only |
+| Lenovo pluggable eSIM, Thales eUICC | pass | |
+| G+D eUICC, Infineon | pass | DH_PLAIN_XY not available; private key, 528-bit |
+| G+D eUICC test sample, Infineon | pass | private key, 528-bit |
+| NFC ring, Infineon | pass | DH_PLAIN_XY not available; one short-form DER length |
 | NXP SE051P2 | pass | private key, 528-bit |
 | Infineon SLJ52GCA150 | not supported | no 521-bit EC keys (NO_SUCH_ALGORITHM) |
-| ZeitControl BasicCard ZC7.6 D (NXP P5CD081) | pass | ck521r1 as a custom EC-p curve (not Java Card) |
+| ZeitControl BasicCard ZC7.6 D, NXP P5CD081 | pass | ck521r1 as a custom EC-p curve (not Java Card) |
 
 Seventeen of the eighteen Java Card platforms run ck521r1; the Infineon
 SLJ52GCA150 exposes no 521-bit prime-field EC. On the platforms that ran it,
