@@ -1085,35 +1085,35 @@ Internet-Draft                    ck521                    December 2026
 
    On Java Card it was supplied as explicit domain parameters and
    exercised with on-card key generation, ECDH, ECDSA under SHA-
-   256/384/512, and the Section 7 reproduced on the card.
+   256/384/512, and the Section 7 reproduced on the card.  Point
+   decompression is not offered by the Java Card EC APIs; where a card
+   performs it through the RSA engine (a modular exponentiation with
+   modulus p padded in front to the key length, the shortest usable
+   modulus being 528-bit since p is 66 bytes), the Note names the RSA
+   key used.
 
-   +=======================+===========+==============================+
-   | Platform (chip /      | Result    | Note                         |
-   | product)              |           |                              |
-   +=======================+===========+==============================+
-   | NXP P71 (D321         | pass      | decompression via RSA        |
-   | developer card)       |           | engine, private key, 528-bit |
-   +-----------------------+-----------+------------------------------+
-   | NXP P60 (JCOP 3)      | pass      |                              |
-   +-----------------------+-----------+------------------------------+
-   | NXP SN220, eSE in     | pass      | decompression via RSA        |
-   | Galaxy Watch 4        |           | engine, public key, 528-bit  |
-   +-----------------------+-----------+------------------------------+
-   | NXP SN220, eSE in     | pass      | decompression via RSA        |
-   | Galaxy S23            |           | engine, public key           |
-   +-----------------------+-----------+------------------------------+
-   | NXP (IC 09DC), eSE in | pass      | decompression via RSA        |
-   | Galaxy Watch 6        |           | engine, public key           |
-   +-----------------------+-----------+------------------------------+
-   | NXP SN220, eSE in     | pass      | decompression via RSA        |
-   | Galaxy Watch Ultra 7  |           | engine, public key           |
-   +-----------------------+-----------+------------------------------+
-   | Samsung eSE in Galaxy | pass      | DH_PLAIN_XY returns x || y   |
-   | S24                   |           | without leading 0x04         |
-   +-----------------------+-----------+------------------------------+
-   | Samsung eSE in Galaxy | pass      |                              |
-   | Tab Active 3          |           |                              |
-   +-----------------------+-----------+------------------------------+
+    +=======================+===========+============================+
+    | Platform              | Result    | Note                       |
+    +=======================+===========+============================+
+    | D321 (NXP P71)        | pass      | private key, 528-bit       |
+    +-----------------------+-----------+----------------------------+
+    | NXP P60               | pass      |                            |
+    +-----------------------+-----------+----------------------------+
+    | Galaxy Watch 4 (NXP   | pass      | public key, 528-bit        |
+    | SN220)                |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | Galaxy S23 (NXP       | pass      | public key                 |
+    | SN220)                |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | Galaxy Watch 6 (NXP   | pass      | public key                 |
+    | 09DC)                 |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | Galaxy Watch Ultra 7  | pass      | public key                 |
+    | (NXP SN220)           |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | Galaxy S24 (Samsung   | pass      | DH_PLAIN_XY returns x || y |
+    | eSE)                  |           | without leading 0x04       |
+    +-----------------------+-----------+----------------------------+
 
 
 
@@ -1122,38 +1122,40 @@ Kahlo                     Expires 20 June 2027                 [Page 20]
 Internet-Draft                    ck521                    December 2026
 
 
-   | IDEMIA ID-One Cosmo   | pass      |                              |
-   | v9.2 (Infineon SLC52) |           |                              |
-   +-----------------------+-----------+------------------------------+
-   | TMC THD89 (THOTH      | pass      |                              |
-   | T101)                 |           |                              |
-   +-----------------------+-----------+------------------------------+
-   | Thales eUICC          | pass      |                              |
-   +-----------------------+-----------+------------------------------+
-   | Thales eUICC on ST33  | pass      | DH_PLAIN_XY returns x only   |
-   +-----------------------+-----------+------------------------------+
-   | Lenovo/Thales         | pass      |                              |
-   | pluggable eSIM        |           |                              |
-   +-----------------------+-----------+------------------------------+
-   | G+D eUICC             | pass      | DH_PLAIN_XY not available;   |
-   |                       |           | decompression via RSA        |
-   |                       |           | engine, private key, 528-bit |
-   +-----------------------+-----------+------------------------------+
-   | G+D test eUICC        | pass      | decompression via RSA        |
-   |                       |           | engine, private key, 528-bit |
-   +-----------------------+-----------+------------------------------+
-   | NFC ring (Infineon,   | pass      | DH_PLAIN_XY not available;   |
-   | IC 7805)              |           | one short-form DER length    |
-   +-----------------------+-----------+------------------------------+
-   | NXP SE051P2 (J3R351)  | pass      | decompression via RSA        |
-   |                       |           | engine, private key, 528-bit |
-   +-----------------------+-----------+------------------------------+
-   | Infineon SLJ52GCA150  | not       | no 521-bit EC keys           |
-   |                       | supported | (NO_SUCH_ALGORITHM)          |
-   +-----------------------+-----------+------------------------------+
-   | ZeitControl BasicCard | pass      | ck521r1 as a custom EC-p     |
-   | ZC7.6 D (NXP P5CD081) |           | curve (not Java Card)        |
-   +-----------------------+-----------+------------------------------+
+    | Galaxy Tab Active 3   | pass      |                            |
+    | (Samsung eSE)         |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | IDEMIA ID-One Cosmo   | pass      |                            |
+    | v9.2 (Infineon SLC52) |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | THOTH T101 (TMC       | pass      |                            |
+    | THD89)                |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | Thales eUICC          | pass      |                            |
+    +-----------------------+-----------+----------------------------+
+    | Thales eUICC (STMicro | pass      | DH_PLAIN_XY returns x only |
+    | ST33)                 |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | Lenovo pluggable eSIM | pass      |                            |
+    | (Thales eUICC)        |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | G+D eUICC             | pass      | DH_PLAIN_XY not available; |
+    |                       |           | private key, 528-bit       |
+    +-----------------------+-----------+----------------------------+
+    | G+D eUICC (test       | pass      | private key, 528-bit       |
+    | sample)               |           |                            |
+    +-----------------------+-----------+----------------------------+
+    | NFC ring (Infineon    | pass      | DH_PLAIN_XY not available; |
+    | 7805)                 |           | one short-form DER length  |
+    +-----------------------+-----------+----------------------------+
+    | NXP SE051P2           | pass      | private key, 528-bit       |
+    +-----------------------+-----------+----------------------------+
+    | Infineon SLJ52GCA150  | not       | no 521-bit EC keys         |
+    |                       | supported | (NO_SUCH_ALGORITHM)        |
+    +-----------------------+-----------+----------------------------+
+    | ZeitControl BasicCard | pass      | ck521r1 as a custom EC-p   |
+    | ZC7.6 D (NXP P5CD081) |           | curve (not Java Card)      |
+    +-----------------------+-----------+----------------------------+
 
                                  Table 1
 
@@ -1164,11 +1166,9 @@ Internet-Draft                    ck521                    December 2026
    input.  The deviations noted are confined to optional features (the
    ALG_EC_SVDP_DH_PLAIN_XY output format and one short-form DER length)
    and are observed behaviour of the specific cards tested, not
-   properties of the vendors' other products.  Point decompression is
-   not offered by the Java Card EC APIs; where the Note records it, it
-   was done through the RSA engine as a modular exponentiation with
-   modulus p padded in front to the key length -- the shortest usable
-   modulus is 528-bit, since p is 66 bytes.
+   properties of the vendors' other products.
+
+
 
 
 

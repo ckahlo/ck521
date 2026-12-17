@@ -784,27 +784,31 @@ software big-integer arithmetic in the applet.
 
 On Java Card it was supplied as explicit domain parameters and exercised with
 on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
-{{test-vectors}} reproduced on the card.
+{{test-vectors}} reproduced on the card. Point decompression is not offered by
+the Java Card EC APIs; where a card performs it through the RSA engine (a
+modular exponentiation with modulus p padded in front to the key length, the
+shortest usable modulus being 528-bit since p is 66 bytes), the Note names the
+RSA key used.
 
-| Platform (chip / product) | Result | Note |
+| Platform | Result | Note |
 |---|---|---|
-| NXP P71 (D321 developer card) | pass | decompression via RSA engine, private key, 528-bit |
-| NXP P60 (JCOP 3) | pass | |
-| NXP SN220, eSE in Galaxy Watch 4 | pass | decompression via RSA engine, public key, 528-bit |
-| NXP SN220, eSE in Galaxy S23 | pass | decompression via RSA engine, public key |
-| NXP (IC 09DC), eSE in Galaxy Watch 6 | pass | decompression via RSA engine, public key |
-| NXP SN220, eSE in Galaxy Watch Ultra 7 | pass | decompression via RSA engine, public key |
-| Samsung eSE in Galaxy S24 | pass | DH_PLAIN_XY returns x \|\| y without leading 0x04 |
-| Samsung eSE in Galaxy Tab Active 3 | pass | |
+| D321 (NXP P71) | pass | private key, 528-bit |
+| NXP P60 | pass | |
+| Galaxy Watch 4 (NXP SN220) | pass | public key, 528-bit |
+| Galaxy S23 (NXP SN220) | pass | public key |
+| Galaxy Watch 6 (NXP 09DC) | pass | public key |
+| Galaxy Watch Ultra 7 (NXP SN220) | pass | public key |
+| Galaxy S24 (Samsung eSE) | pass | DH_PLAIN_XY returns x \|\| y without leading 0x04 |
+| Galaxy Tab Active 3 (Samsung eSE) | pass | |
 | IDEMIA ID-One Cosmo v9.2 (Infineon SLC52) | pass | |
-| TMC THD89 (THOTH T101) | pass | |
+| THOTH T101 (TMC THD89) | pass | |
 | Thales eUICC | pass | |
-| Thales eUICC on ST33 | pass | DH_PLAIN_XY returns x only |
-| Lenovo/Thales pluggable eSIM | pass | |
-| G+D eUICC | pass | DH_PLAIN_XY not available; decompression via RSA engine, private key, 528-bit |
-| G+D test eUICC | pass | decompression via RSA engine, private key, 528-bit |
-| NFC ring (Infineon, IC 7805) | pass | DH_PLAIN_XY not available; one short-form DER length |
-| NXP SE051P2 (J3R351) | pass | decompression via RSA engine, private key, 528-bit |
+| Thales eUICC (STMicro ST33) | pass | DH_PLAIN_XY returns x only |
+| Lenovo pluggable eSIM (Thales eUICC) | pass | |
+| G+D eUICC | pass | DH_PLAIN_XY not available; private key, 528-bit |
+| G+D eUICC (test sample) | pass | private key, 528-bit |
+| NFC ring (Infineon 7805) | pass | DH_PLAIN_XY not available; one short-form DER length |
+| NXP SE051P2 | pass | private key, 528-bit |
 | Infineon SLJ52GCA150 | not supported | no 521-bit EC keys (NO_SUCH_ALGORITHM) |
 | ZeitControl BasicCard ZC7.6 D (NXP P5CD081) | pass | ck521r1 as a custom EC-p curve (not Java Card) |
 
@@ -814,10 +818,7 @@ ECDH rejected invalid inputs -- points off the curve, a coordinate x >= p, the
 all-zero point, and wrong-length input. The deviations noted are confined to
 optional features (the ALG_EC_SVDP_DH_PLAIN_XY output format and one short-form
 DER length) and are observed behaviour of the specific cards tested, not
-properties of the vendors' other products. Point decompression is not offered
-by the Java Card EC APIs; where the Note records it, it was done through the RSA
-engine as a modular exponentiation with modulus p padded in front to the key
-length -- the shortest usable modulus is 528-bit, since p is 66 bytes.
+properties of the vendors' other products.
 
 Taken together, this shows ck521r1 is implementable on a broad set of commercial
 secure elements using native short-Weierstrass primitives, consistent with the

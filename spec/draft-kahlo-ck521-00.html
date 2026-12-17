@@ -2342,54 +2342,58 @@ range of commercial secure elements using only native card primitives, with no
 software big-integer arithmetic in the applet.<a href="#section-8.2-1" class="pilcrow">¶</a></p>
 <p id="section-8.2-2">On Java Card it was supplied as explicit domain parameters and exercised with
 on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
-<a href="#test-vectors" class="auto internal xref">Section 7</a> reproduced on the card.<a href="#section-8.2-2" class="pilcrow">¶</a></p>
+<a href="#test-vectors" class="auto internal xref">Section 7</a> reproduced on the card. Point decompression is not offered by
+the Java Card EC APIs; where a card performs it through the RSA engine (a
+modular exponentiation with modulus p padded in front to the key length, the
+shortest usable modulus being 528-bit since p is 66 bytes), the Note names the
+RSA key used.<a href="#section-8.2-2" class="pilcrow">¶</a></p>
 <table class="center" id="table-1">
           <caption><a href="#table-1" class="selfRef">Table 1</a></caption>
 <thead>
             <tr>
-              <th class="text-left" rowspan="1" colspan="1">Platform (chip / product)</th>
+              <th class="text-left" rowspan="1" colspan="1">Platform</th>
               <th class="text-left" rowspan="1" colspan="1">Result</th>
               <th class="text-left" rowspan="1" colspan="1">Note</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP P71 (D321 developer card)</td>
+              <td class="text-left" rowspan="1" colspan="1">D321 (NXP P71)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, private key, 528-bit</td>
+              <td class="text-left" rowspan="1" colspan="1">private key, 528-bit</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP P60 (JCOP 3)</td>
+              <td class="text-left" rowspan="1" colspan="1">NXP P60</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1"> </td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP SN220, eSE in Galaxy Watch 4</td>
+              <td class="text-left" rowspan="1" colspan="1">Galaxy Watch 4 (NXP SN220)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, public key, 528-bit</td>
+              <td class="text-left" rowspan="1" colspan="1">public key, 528-bit</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP SN220, eSE in Galaxy S23</td>
+              <td class="text-left" rowspan="1" colspan="1">Galaxy S23 (NXP SN220)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, public key</td>
+              <td class="text-left" rowspan="1" colspan="1">public key</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP (IC 09DC), eSE in Galaxy Watch 6</td>
+              <td class="text-left" rowspan="1" colspan="1">Galaxy Watch 6 (NXP 09DC)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, public key</td>
+              <td class="text-left" rowspan="1" colspan="1">public key</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP SN220, eSE in Galaxy Watch Ultra 7</td>
+              <td class="text-left" rowspan="1" colspan="1">Galaxy Watch Ultra 7 (NXP SN220)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, public key</td>
+              <td class="text-left" rowspan="1" colspan="1">public key</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">Samsung eSE in Galaxy S24</td>
+              <td class="text-left" rowspan="1" colspan="1">Galaxy S24 (Samsung eSE)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1">DH_PLAIN_XY returns x || y without leading 0x04</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">Samsung eSE in Galaxy Tab Active 3</td>
+              <td class="text-left" rowspan="1" colspan="1">Galaxy Tab Active 3 (Samsung eSE)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1"> </td>
             </tr>
@@ -2399,7 +2403,7 @@ on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
               <td class="text-left" rowspan="1" colspan="1"> </td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">TMC THD89 (THOTH T101)</td>
+              <td class="text-left" rowspan="1" colspan="1">THOTH T101 (TMC THD89)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1"> </td>
             </tr>
@@ -2409,34 +2413,34 @@ on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
               <td class="text-left" rowspan="1" colspan="1"> </td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">Thales eUICC on ST33</td>
+              <td class="text-left" rowspan="1" colspan="1">Thales eUICC (STMicro ST33)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1">DH_PLAIN_XY returns x only</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">Lenovo/Thales pluggable eSIM</td>
+              <td class="text-left" rowspan="1" colspan="1">Lenovo pluggable eSIM (Thales eUICC)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1"> </td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">G+D eUICC</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">DH_PLAIN_XY not available; decompression via RSA engine, private key, 528-bit</td>
+              <td class="text-left" rowspan="1" colspan="1">DH_PLAIN_XY not available; private key, 528-bit</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">G+D test eUICC</td>
+              <td class="text-left" rowspan="1" colspan="1">G+D eUICC (test sample)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, private key, 528-bit</td>
+              <td class="text-left" rowspan="1" colspan="1">private key, 528-bit</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NFC ring (Infineon, IC 7805)</td>
+              <td class="text-left" rowspan="1" colspan="1">NFC ring (Infineon 7805)</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
               <td class="text-left" rowspan="1" colspan="1">DH_PLAIN_XY not available; one short-form DER length</td>
             </tr>
             <tr>
-              <td class="text-left" rowspan="1" colspan="1">NXP SE051P2 (J3R351)</td>
+              <td class="text-left" rowspan="1" colspan="1">NXP SE051P2</td>
               <td class="text-left" rowspan="1" colspan="1">pass</td>
-              <td class="text-left" rowspan="1" colspan="1">decompression via RSA engine, private key, 528-bit</td>
+              <td class="text-left" rowspan="1" colspan="1">private key, 528-bit</td>
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">Infineon SLJ52GCA150</td>
@@ -2456,10 +2460,7 @@ ECDH rejected invalid inputs -- points off the curve, a coordinate x &gt;= p, th
 all-zero point, and wrong-length input. The deviations noted are confined to
 optional features (the ALG_EC_SVDP_DH_PLAIN_XY output format and one short-form
 DER length) and are observed behaviour of the specific cards tested, not
-properties of the vendors' other products. Point decompression is not offered
-by the Java Card EC APIs; where the Note records it, it was done through the RSA
-engine as a modular exponentiation with modulus p padded in front to the key
-length -- the shortest usable modulus is 528-bit, since p is 66 bytes.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
+properties of the vendors' other products.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
 <p id="section-8.2-5">Taken together, this shows ck521r1 is implementable on a broad set of commercial
 secure elements using native short-Weierstrass primitives, consistent with the
 deployment class of <a href="#thesis" class="auto internal xref">Section 1.1</a>.<a href="#section-8.2-5" class="pilcrow">¶</a></p>
