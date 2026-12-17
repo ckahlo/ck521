@@ -798,15 +798,15 @@ on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
 | Samsung eSE in Galaxy Tab Active 3 | pass | |
 | IDEMIA ID-One Cosmo v9.2 (Infineon SLC52) | pass | |
 | TMC THD89 (THOTH T101) | pass | |
-| Thales eUICC (sysmocom profile) | pass | |
-| Thales eUICC on ST33 (sysmocom profile) | pass | DH_PLAIN_XY returns x only |
+| Thales eUICC | pass | |
+| Thales eUICC on ST33 | pass | DH_PLAIN_XY returns x only |
 | Lenovo/Thales pluggable eSIM | pass | |
-| G+D eUICC (DTAG profile) | pass | DH_PLAIN_XY not available; decompression via RSA engine, private key, 528-bit |
-| G+D test eUICC (no profile) | pass | decompression via RSA engine, private key, 528-bit |
+| G+D eUICC | pass | DH_PLAIN_XY not available; decompression via RSA engine, private key, 528-bit |
+| G+D test eUICC | pass | decompression via RSA engine, private key, 528-bit |
 | NFC ring (Infineon, IC 7805) | pass | DH_PLAIN_XY not available; one short-form DER length |
 | NXP SE051P2 (J3R351) | pass | decompression via RSA engine, private key, 528-bit |
 | Infineon SLJ52GCA150 | not supported | no 521-bit EC keys (NO_SUCH_ALGORITHM) |
-| ZeitControl BasicCard ZC7.6 REV D (NXP P5CD081) | pass | ck521r1 as a custom EC-p curve (not Java Card) |
+| ZeitControl BasicCard ZC7.6 D (NXP P5CD081) | pass | ck521r1 as a custom EC-p curve (not Java Card) |
 
 Seventeen of the eighteen Java Card platforms run ck521r1; the Infineon
 SLJ52GCA150 exposes no 521-bit prime-field EC. On the platforms that ran it,
