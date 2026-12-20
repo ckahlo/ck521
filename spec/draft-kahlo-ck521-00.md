@@ -53,6 +53,24 @@ informative:
     seriesinfo:
       Math. Comp.: "73 (2004), 907-938"
     date: 2004
+  SakaiSakurai2005:
+    title: "Simple Power Analysis on Fast Modular Reduction with NIST Recommended Elliptic Curves"
+    author:
+      - name: Yasuyuki Sakai
+      - name: Kouichi Sakurai
+    seriesinfo:
+      ICICS: "2005, LNCS 3783, pp. 169-180"
+    target: https://doi.org/10.1007/11602897_15
+    date: 2005
+  BelaidRivain2021:
+    title: "High Order Side-Channel Security for Elliptic-Curve Implementations"
+    author:
+      - name: Sonia Belaid
+      - name: Matthieu Rivain
+    seriesinfo:
+      IACR ePrint: "2021/1580"
+    target: https://eprint.iacr.org/2021/1580
+    date: 2021
 
 --- abstract
 
@@ -546,6 +564,22 @@ minimal, pre-committed coefficient that leaves no bits to grind
 ({{predicate-binding}}). Structure-freeness is thus not one argument but a
 family of them, each removing a different handle; the field prime is only the
 most concrete.
+
+The one place the special structure is not neutral is implementation. Fast
+reduction for a Solinas prime ends in a data-dependent conditional ("extra")
+subtraction; for P-256 it occurs with probability about 0.11 for a
+multiplication and 0.20 for a squaring on random inputs, an input-dependent
+branch that is a documented simple-power / EM side channel and, under a unified
+add/double, can leak scalar bits {{SakaiSakurai2005}}. The sparse structure also
+impedes masking: P-256's prime has a 96-bit run in its binary expansion, so a
+randomised modulus is biased unless the masking randomness is longer than that
+run {{BelaidRivain2021}}. A verifiably pseudo-random, non-special prime forces
+uniform Montgomery or Barrett reduction, with no prime-shape-dependent
+conditional step and no masking bias from long runs; the surface is removed by
+construction rather than by implementation discipline. This is an
+implementation-level attack surface, not an ECDLP attack -- the discrete-log
+claim above is unchanged -- but on the constrained and hardware targets ck521 is
+aimed at ({{implementation}}), that is exactly the surface that matters.
 
 ## Threat model: two clocks {#threat-model}
 
