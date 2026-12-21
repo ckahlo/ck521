@@ -299,7 +299,7 @@ reproduces p, i, A, B, n and G.
    0x02 || 00..01 (67 octets, the standard SEC1 length). The benefit of the
    smallest-x rule is the minimal x-value itself, not a shorter encoding: X = 1
    is the smallest admissible x, and the curve-equation term
-   A*X = A*1 needs no multiplication -- as cheap as the x = 0 case would have
+   A\*X = A\*1 needs no multiplication -- as cheap as the x = 0 case would have
    been, but reached rigidly rather than by picking a small x.
 
 Reference invocation (final ck521r1, generic common-seed path): `curvegen521.py
@@ -394,7 +394,7 @@ An independent party re-derives and checks ck521 as follows (reference:
 2. Confirm the field prime p is prime -- proven, not merely probable
    (APR-CL, e.g. PARI `isprime`; or the published ECPP certificate,
    {{order-proof}}) -- 521-bit, with p = 3 (mod 4).
-3. Confirm the curve is non-singular: 4*A^3 + 27*B^2 != 0 (mod p).
+3. Confirm the curve is non-singular: 4\*A^3 + 27\*B^2 != 0 (mod p).
 4. Confirm #E = n with h = 1. No point count is needed: G satisfies the
    curve equation, n is prime, n\*G = O and 2n > p + 1 + 2\*sqrt(p) together
    imply #E = n ({{order-proof}}; reference `order_proof.py`). An independent
@@ -854,13 +854,13 @@ MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
 
 Many secure-element accelerators -- and the NIST prime curves, which all fix
 A = -3 -- exploit the A = -3 point-doubling shortcut: in Jacobian coordinates
-the doubling term 3*X^2 + A*Z^4 collapses to 3*(X - Z^2)*(X + Z^2), saving work
+the doubling term 3\*X^2 + A\*Z^4 collapses to 3\*(X - Z^2)\*(X + Z^2), saving work
 per doubling. ck521r1 does NOT set A = -3 (A is verifiably pseudo-random; see
 {{thesis}}), but A/(-3) is a quadratic residue mod p, so the curve is
 F_p-isomorphic to a curve with coefficient -3: because p = 3 (mod 4) a quadratic
 residue is also a fourth power, so there is u with u^4 = -3/A, and the map
-(x, y) -> (u^2*x, u^3*y) carries E onto y^2 = x^3 - 3*x + B'' with B'' = B*u^6
-(so A'' = A*u^4 = -3). (Numerically verified for ck521r1.)
+(x, y) -> (u^2\*x, u^3\*y) carries E onto y^2 = x^3 - 3\*x + B'' with B'' = B\*u^6
+(so A'' = A\*u^4 = -3). (Numerically verified for ck521r1.)
 
 An implementation MAY therefore run its inner doubling on the A = -3 model --
 transform the input point once, compute with the A = -3 shortcut, transform the
