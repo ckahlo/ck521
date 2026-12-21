@@ -71,6 +71,22 @@ informative:
       IACR ePrint: "2021/1580"
     target: https://eprint.iacr.org/2021/1580
     date: 2021
+  GoldwasserKilian1986:
+    title: "Almost All Primes Can Be Quickly Certified"
+    author:
+      - name: Shafi Goldwasser
+      - name: Joe Kilian
+    seriesinfo:
+      STOC: "1986, pp. 316-329"
+    date: 1986
+  AtkinMorain1993:
+    title: "Elliptic Curves and Primality Proving"
+    author:
+      - name: A. O. L. Atkin
+      - name: Francois Morain
+    seriesinfo:
+      Math. Comp.: "61 (1993), 29-68"
+    date: 1993
 
 --- abstract
 
@@ -370,18 +386,22 @@ to be defined (TODO: fix the OID leaf under that arc and record it here).
 # Verification {#verification}
 
 An independent party re-derives and checks ck521 as follows (reference:
-`verify521.py`, {{reproduction}}):
+`verify521.py` and `order_proof.py`, {{reproduction}}):
 
 1. Re-run the generation procedure of {{generation}} from the published seed
    and confirm that it yields exactly p, A, B and G above (p at p-index 350,
    the curve at search index i = 49117).
 2. Confirm the field prime p is prime -- proven, not merely probable
-   (APR-CL; e.g. PARI `isprime`) -- 521-bit, with p = 3 (mod 4).
+   (APR-CL, e.g. PARI `isprime`; or the published ECPP certificate,
+   {{order-proof}}) -- 521-bit, with p = 3 (mod 4).
 3. Confirm the curve is non-singular: 4*A^3 + 27*B^2 != 0 (mod p).
-4. Re-count #E independently (e.g. via SEA / `ellcard`) and confirm
-   #E = n with h = 1.
+4. Confirm #E = n with h = 1. No point count is needed: G satisfies the
+   curve equation, n is prime, n\*G = O and 2n > p + 1 + 2\*sqrt(p) together
+   imply #E = n ({{order-proof}}; reference `order_proof.py`). An independent
+   re-count (e.g. via SEA / `ellcard`) remains available as a cross-check.
 5. Verify every criterion of {{criteria}} against the parameters, including
-   that n and the twist order #E' = p + 1 + t are prime (proven).
+   that n and the twist order #E' = p + 1 + t are prime (proven; APR-CL or
+   the published ECPP certificates, {{order-proof}}).
 6. Re-verify the CM-discriminant proof (reference `cm_verify.py`,
    {{reproduction}}; certificate {{cm-cert}}): rebuild -D = 4p - t^2 from p and
    n; confirm the published factorization -D = q1 * q2 multiplies back to -D
@@ -395,6 +415,54 @@ A conforming independent verification establishes structure (the parameters
 are as claimed and meet the predicate). {{test-vectors}} additionally
 establishes operation (the curve works as a group for ECDH and ECDSA).
 
+## Order proof without point counting {#order-proof}
+
+Step 4 above does not need a point count. The following facts, each checkable
+with integer arithmetic alone, imply #E = n (reference: `order_proof.py`,
+{{reproduction}}):
+
+- (a) p is prime and p > 3;
+- (b) the curve is non-singular (step 3);
+- (c) G = (X, Y) satisfies the curve equation, so G is an affine point and
+  G != O;
+- (d) n is prime;
+- (e) n\*G = O;
+- (f) 2n > p + 1 + 2\*sqrt(p), checked exactly as 2n > p + 1 and
+  (2n - p - 1)^2 > 4p.
+
+By (c), (d) and (e) the point G has order exactly n, hence n divides #E. By
+Hasse's theorem #E <= p + 1 + 2\*sqrt(p), which is below 2n by (f). The only
+positive multiple of n below 2n is n itself, so #E = n and h = 1. The trace
+is then t = p + 1 - n and the twist order is #E' = p + 1 + t. `order_proof.py`
+additionally proves #E' by the same argument on the twist itself (for
+p = 3 (mod 4): y^2 = x^3 + A\*x - B), independently
+of the relation #E + #E' = 2p + 2.
+
+Primality of p, n and #E' is proven by APR-CL (steps 2 and 5) and,
+independently, by ECPP certificates {{GoldwasserKilian1986}} {{AtkinMorain1993}}
+published with the parameters (`params/ck521r1-ecpp.json`; generated with PARI
+`primecert`, reference `ecpp_cert.py`). A certificate is a chain of steps
+(N, t, s, a, (x, y)). With m = N + 1 - t, q = m / s,
+b = y^2 - x^3 - a\*x (mod N) and P = (x, y), a step is accepted if all of the
+following hold:
+
+- gcd(N, 6) = 1 and t^2 < 4N;
+- s divides m, and q > (N^(1/4) + 1)^2;
+- gcd(4\*a^3 + 27\*b^2, N) = 1;
+- s\*P is an affine point and q\*(s\*P) = O on y^2 = x^3 + a\*x + b modulo N,
+  computed in affine coordinates with every inversion required to hit a unit
+  modulo N.
+
+If q is prime, an accepted step proves N prime: modulo every prime divisor l
+of N the point s\*P has order q, so q <= (sqrt(l) + 1)^2; a composite N would
+have a prime divisor l <= sqrt(N), contradicting the bound on q. The q of each
+step is the N of the next; the last q is below 2^64 and is decided by the
+Miller-Rabin test with the bases 2, 3, 5, ..., 37, which is deterministic in
+that range. ECPP is randomized, so a re-generated certificate generally
+differs; any chain that passes the checks above is a proof. `order_proof.py`
+uses only the Python standard library: neither PARI nor SEA data is needed to
+check this section.
+
 # Security Considerations
 
 ## Epistemic status: three tiers of claims {#tiers}
@@ -402,8 +470,9 @@ establishes operation (the curve works as a group for ECDH and ECDSA).
 This document keeps three kinds of claim distinct, and a reviewer should be
 able to tell, for every security statement, which tier it is:
 
-- Proof: proven facts about the curve -- the field prime p prime (by APR-CL,
-  not merely a probable prime), n prime (cofactor 1), the twist prime
+- Proof: proven facts about the curve -- the field prime p prime (by APR-CL
+  and by a published ECPP certificate, not merely a probable prime), #E = n
+  by the order proof of {{order-proof}}, n prime (cofactor 1), the twist prime
   (cofactor 1), the endomorphism verification by ideal-order testing
   ({{criteria}}).
 - Bounded observation: empirical, scope-limited statements -- e.g.
@@ -937,6 +1006,11 @@ p * m' = -1 (mod 2^w). Limb layout: 9 x 64 and 17 x 32 respectively.
 - `curvegen521.py` -- generation (seed, p, A, minimal-B search, criteria,
   per-hit verification).
 - `verify521.py`   -- structural verification ({{criteria}}, {{verification}}).
+- `order_proof.py` -- proof of #E = n without a point count and check of the
+                      ECPP certificates for p, n and #E'; Python standard
+                      library only ({{order-proof}}).
+- `ecpp_cert.py`   -- generation of the ECPP certificates with PARI
+                      `primecert` ({{order-proof}}).
 - `cm_disc.py`     -- staged CM-discriminant proof S0-S2/S4 ({{cm-cert}}).
 - `cm_ecm.py`      -- ECM factorization campaign for -D, stage S3 ({{cm-cert}}).
 - `cm_verify.py`   -- independent re-check of the CM certificate ({{cm-cert}}).
@@ -957,7 +1031,9 @@ curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
 
 A reviewer confirms the reference tools by re-computing these digests over the
 published files. Any change to a script yields a different digest and requires
-re-freezing.
+re-freezing. (TODO: `order_proof.py`, `ecpp_cert.py` and
+`params/ck521r1-ecpp.json` are not yet in the frozen set; add their digests
+when they are frozen.)
 
 # Acknowledgements
 

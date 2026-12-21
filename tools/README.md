@@ -28,3 +28,20 @@ python3 verify521.py \
 CM test; embedding degree; -D square check). Drop `--trust-n` to re-count #E via SEA
 (`ellcard`), which needs PARI `seadata-big`. Functional ECDH/ECDSA + KAT:
 `python3 curvetests.py --kat --label minimal-b --p ... --A ... --B ... --n ... --gx 0x1 --gy ...`.
+
+## Prove #E = n without SEA and without PARI
+
+```bash
+python3 order_proof.py              # add --self-test for the checker's negative tests
+```
+
+`order_proof.py` (Python standard library only) proves #E = n from four facts: G is
+on the curve, n is prime, n*G = O, and 2n > p + 1 + 2*sqrt(p) (Hasse). No point count
+is involved, so this claim needs neither `--trust-n` nor `seadata-big`. Primality of
+p, n and the twist order is taken from the ECPP certificates in
+`../params/ck521r1-ecpp.json`, which the script checks itself, step by step.
+
+`ecpp_cert.py` regenerates those certificates (PARI `primecert`; needs `cypari2` or
+`cypari`). ECPP is randomized, so a new run yields different, equally valid chains.
+
+Both scripts and the certificate file are not part of the frozen set above yet.
