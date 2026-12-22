@@ -1,0 +1,51 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+(* Runs fiat-crypto's command-line program for ck521r1_@W@.c inside Coq.
+   Generated from Cli.v.in by run.sh; @W@ is the word size. See README.md.
+
+   ForExtraction.FiatCrypto.PipelineMain is the function that the released binary
+   is extracted from. Here it is evaluated by Coq itself on the same arguments,
+   with an input/output driver that only collects what would be written. *)
+From Coq Require Import ZArith List String.
+Require Import Crypto.CLI.
+Import ListNotations.
+Local Open Scope string_scope. Local Open Scope list_scope.
+
+Definition argv : list string :=
+  ["./fiat_crypto"; "word-by-word-montgomery"; "--lang"; "C"; "--inline"; "--static"; "--use-value-barrier";
+   "ck521r1"; "@W@";
+   "6691093491328670171281597289227764451151485900454140838017627031016980340318791641570424451132496881642714572981315314014275691607686008624094176339013300371";
+   "mul"; "square"; "add"; "sub"; "opp"; "from_montgomery"; "to_montgomery"; "nonzero"; "selectznz";
+   "to_bytes"; "from_bytes"; "one"; "msat"; "divstep"; "divstep_precomp"].
+
+Inductive outcome := Failed (msg : list string) | Wrote (stdout stderr : list string).
+
+Local Instance pure_io : ForExtraction.IODriverAPI outcome :=
+  {| ForExtraction.error := Failed
+   ; ForExtraction.ret := fun _ => Wrote [] []
+   ; ForExtraction.with_read_stdin := fun k => k []
+   ; ForExtraction.write_stdout_then
+     := fun ls k => match k tt with Wrote o e => Wrote (ls ++ o) e | Failed x => Failed x end
+   ; ForExtraction.write_stderr_then
+     := fun ls k => match k tt with Wrote o e => Wrote o (ls ++ e) | Failed x => Failed x end
+   ; ForExtraction.with_read_file := fun _ _ => Failed ["unexpected file read"]
+   ; ForExtraction.write_file_then := fun _ _ _ => Failed ["unexpected file write"] |}.
+
+Definition run : outcome :=
+  ForExtraction.FiatCrypto.PipelineMain
+    (supported_languages := ForExtraction.default_supported_languages) argv.
+
+Time Definition result : outcome := Eval vm_compute in run.
+
+Definition text : string :=
+  match result with
+  | Wrote o _ => String.concat "" o
+  | Failed x => String.concat "" ("FAILED: " :: x)
+  end.
+Definition stderr_length : nat :=
+  match result with Wrote _ e => String.length (String.concat "" e) | Failed _ => 0 end.
+
+(* Nothing was written to stderr. *)
+Lemma stderr_empty : stderr_length = 0%nat.
+Proof. vm_compute. reflexivity. Qed.
+
+Redirect "cli" Eval vm_compute in text.

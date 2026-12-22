@@ -1,0 +1,7 @@
+
+(* 3. fiat-crypto's correctness theorem, instantiated: the_expr meets the
+   specification of @NAME@ for this m and w. *)
+Lemma correct : ltac:(let T := type of (@LEMMA@ the_expr expr_eq) in exact T).
+Proof. exact (@LEMMA@ the_expr expr_eq). Qed.
+Check correct.
+Print Assumptions correct.

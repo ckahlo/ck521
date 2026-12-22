@@ -1,0 +1,80 @@
+(* SPDX-License-Identifier: Apache-2.0 *)
+(* Instance check for one function of ck521r1_@W@.c: @NAME@.
+   Generated from Op.v.in by run.sh; @W@ is the word size. See README.md. *)
+From Coq Require Import ZArith List String.
+Require Import Crypto.Util.ErrorT.
+Require Import Crypto.Util.DebugMonad.
+Require Import Crypto.AbstractInterpretation.AbstractInterpretation.
+Require Import Crypto.Language.API.
+Require Import Crypto.Stringification.Language.
+Require Import Crypto.Stringification.C.
+Require Import Crypto.BoundsPipeline.
+Require Import Crypto.PushButtonSynthesis.Primitives.
+Require Crypto.PushButtonSynthesis.WordByWordMontgomery.
+Import ListNotations.
+Import AbstractInterpretation.Compilers Stringification.Language.Compilers Stringification.C.Compilers.
+Local Open Scope Z_scope.
+Module PBS := Crypto.PushButtonSynthesis.WordByWordMontgomery.
+Module Prim := Crypto.PushButtonSynthesis.Primitives.
+
+(* The field prime of ck521r1 and the word size. *)
+Definition m : Z := 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093.
+Definition w : Z := @W@.
+Definition prefix : string := "fiat_ck521r1_".
+
+(* The side conditions of the word-by-word Montgomery pipeline hold for (m, w):
+   m > 1, the Montgomery constants exist, the limbs cover m. Checked by the kernel. *)
+Lemma curve_good : PBS.check_args m w (@nil string) (ErrorT.Success tt) = ErrorT.Success tt.
+Proof. vm_compute. reflexivity. Qed.
+
+(* The options that the command line
+     word-by-word-montgomery --lang C --inline --static --use-value-barrier
+   passes to the pipeline (CLI.v, common_optional_options). They only select which of
+   the proven-correct outputs is produced; run.sh confirms the choice by comparing
+   the text below with the C file. *)
+Definition out_opts : output_options_opt :=
+  Build_output_options_opt false (* typedefs are emitted *) [] true.
+Definition popts : PipelineOptions :=
+  Build_PipelineOptions
+    (AbstractInterpretation.Build_Options false)
+    false (* widen_carry *) false (* widen_bytes *)
+    false (* unfold_value_barrier: off because of --use-value-barrier *)
+    false (* should_split_multiret *) false (* should_split_mul *)
+    out_opts
+    false (* only_signed *) false (* no_select *)
+    default_low_level_rewriter_method
+    false (* debug_rewriting *).
+Definition sopts : PipelineToStringOptions :=
+  Build_PipelineToStringOptions
+    true (* --static *) default_language_naming_conventions
+    false (* internal_static *) false (* inline_internal *)
+    true (* --inline *) default_documentation_options.
+Local Existing Instances popts sopts default_SynthesisOptions ToString.C.OutputCAPI.
+
+(* What the stringified pipeline returns: the C lines and the expression they print. *)
+Definition view {t} (x : string * Pipeline.M (Pipeline.ExtendedSynthesisResult t))
+  : option (list string * API.Expr t)
+  := match Debug.eval_result (snd x) with
+     | ErrorT.Success r => Some (Pipeline.lines r, Pipeline.expr r)
+     | ErrorT.Error _ => None
+     end.
+
+(* 1. Run the synthesis for this function inside Coq. *)
+Time Definition the_view := Eval vm_compute in view (@STR@).
+Definition the_lines : list string :=
+  ltac:(let v := (eval cbv delta [the_view] in the_view) in
+        lazymatch v with Some (?l, ?e) => exact l end).
+Definition the_expr :=
+  ltac:(let v := (eval cbv delta [the_view] in the_view) in
+        lazymatch v with Some (?l, ?e) => exact e end).
+
+(* 2. The kernel re-runs the pipeline: the_expr is its output ... *)
+Lemma expr_eq : @EXPR@ = ErrorT.Success the_expr.
+Proof. vm_cast_no_check (@eq_refl _ (@ErrorT.Success Pipeline.ErrorMessage _ the_expr)). Time Qed.
+
+(* ... and the_lines is the C text that fiat-crypto's printer gives for the_expr. *)
+Lemma text_eq : view (@STR@) = Some (the_lines, the_expr).
+Proof. vm_cast_no_check (@eq_refl _ (Some (the_lines, the_expr))). Time Qed.
+@CORRECT@
+(* 4. The C text, for comparison with the file. *)
+Redirect "@NAME@" Eval vm_compute in String.concat String.NewLine the_lines.
