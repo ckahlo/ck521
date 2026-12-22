@@ -71,9 +71,10 @@ same outcome per function.
 | `msat`, `divstep`, `divstep_precomp` | once each | none: fiat-crypto has no lemma | up to 32 min |
 
 Here the 19 blocks cover the file from byte 5,096 to the end. With 17 limbs one
-synthesis of `mul` takes about 13 minutes inside Coq, and each file runs it three
+synthesis of `mul` takes 13 to 16 minutes inside Coq, and each file runs it three
 times (once to obtain the result, twice in the kernel). The whole 32-bit check took
-64 minutes on eight cores and stayed below 12 GB of memory.
+64 minutes on eight cores. Peak memory was not measured; 11 GB were in use a few
+minutes into the run.
 
 Negative tests of the check itself (64 bit, done by hand on copies): with the
 `unfold_value_barrier` or the `static` option flipped in `Op.v.in`, or with m + 2

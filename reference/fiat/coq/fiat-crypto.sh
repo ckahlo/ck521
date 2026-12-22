@@ -3,7 +3,7 @@
 #
 # Fetches fiat-crypto v0.1.6 with the submodules needed without Bedrock2 and
 # builds its Coq library up to the command-line pipeline (src/CLI.vo).
-# Run toolchain.sh first. About 13 minutes on eight cores; up to 5 GB of memory.
+# Run toolchain.sh first. About 13 minutes on eight cores.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; W="${CK521_COQ_WORK:-$HERE/work}"; P="$W/prefix"; L="$W/fiat-build.log"
 export PATH="$P/bin:$PATH" OCAMLPATH="$P/lib/ocaml/site-lib:$P/lib"
