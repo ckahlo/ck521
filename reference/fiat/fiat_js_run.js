@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Driver for the js_of_ocaml build of fiat-crypto (gh-pages branch of mit-plv/fiat-crypto).
-// usage: node fiat_run.js <path/to/fiat_crypto.js> <out-file> <args...>
+// usage: node fiat_js_run.js <path/to/fiat_crypto.js> <out-file> <args...>
 //   args are passed as argv[1..] to the unified fiat_crypto CLI, e.g.
 //   word-by-word-montgomery --lang C --inline --static --use-value-barrier ck521r1 64 '<p>' mul square ...
 const path = require('path');
