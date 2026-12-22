@@ -13,3 +13,7 @@ job is to be obviously correct and to serve as the oracle for the `../impl/` tar
   (word-by-word Montgomery, 9x64 and 17x32, straight-line code) with the differential
   test `fiat/test_fiat.py`; provenance and the exact scope of the proof in
   `fiat/README.md`.
+- `fiat/ck521r1_ec.c` -- point arithmetic on top of that field code: complete
+  projective addition (no special cases, see `../tools/complete_add.py`), scalar
+  multiplication with one doubling and one addition per bit, point validation and
+  ECDH; test `fiat/test_ec.py` (both word sizes, independent Python reference, KAT).

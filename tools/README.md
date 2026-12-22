@@ -28,3 +28,32 @@ python3 verify521.py \
 CM test; embedding degree; -D square check). Drop `--trust-n` to re-count #E via SEA
 (`ellcard`), which needs PARI `seadata-big`. Functional ECDH/ECDSA + KAT:
 `python3 curvetests.py --kat --label minimal-b --p ... --A ... --B ... --n ... --gx 0x1 --gy ...`.
+
+## Check that the addition formula is complete on ck521r1
+
+```bash
+python3 complete_add.py              # add --self-test for the exhaustive small-field search
+```
+
+`complete_add.py` (Python standard library only) checks the complete projective
+addition of Renes, Costello and Batina (EUROCRYPT 2016, Algorithm 1, general a) with
+exact polynomial arithmetic over Z in a, b and the six projective coordinates:
+
+- the 40-step straight-line program computes exactly the closed formulas X3, Y3, Z3;
+- for affine P, Q the result is the chord rule (x1 != x2) or the tangent rule (P = Q),
+  and Z3 is, up to the constant 1 or 8, the numerator of the y-coordinate of P - Q
+  (y1^3 for P = Q);
+- Q = -P gives (0 : Y3 : 0) with Y3 the numerator of the y-coordinate of 2P, and the
+  point at infinity (0 : 1 : 0) is the neutral element.
+
+Hence the formula can only fail for pairs where P - Q has order 2. ck521r1 has prime
+order n (see `order_proof.py`), so there is no such point and the formula is valid
+for every pair of points, including doubling, inverses and the point at infinity.
+The script checks the instance conditions (p > 3, the constants are units mod p, n
+odd) and a few sums on the curve. `--self-test` runs all curves and all point pairs
+over F_5, F_7, F_11 and F_13: the formula fails exactly where P - Q has order 2 and
+agrees with the affine group law everywhere else.
+
+This is a computer-algebra check of polynomial identities, not a proof in a proof
+assistant. It is not part of the frozen set above yet. The formula is used by
+`../reference/fiat/ck521r1_ec.c`.

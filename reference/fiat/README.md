@@ -88,9 +88,45 @@ vectors per function and 340 inversions at 32 bit. The 32-bit file was tested as
 compiled for x86-64, not on a 32-bit target. Corrupting single constants in a copy
 of the 64-bit file makes the test fail.
 
+## Point arithmetic
+
+`ck521r1_ec.c` adds the group layer on top of the generated field code. It includes
+`ck521r1_64.c` or `ck521r1_32.c` unchanged (`-DCK521_WORD=64` or `32`) and is
+hand-written reference code: clarity over speed.
+
+- Addition: the complete projective formula of Renes, Costello and Batina
+  (EUROCRYPT 2016, Algorithm 1, general a). `../../tools/complete_add.py` shows that
+  on ck521r1 it holds for every pair of points, so doubling, P + (-P) and the point
+  at infinity (0 : 1 : 0) take the same code path.
+- `ck521r1_scalar_mul`: 521 iterations, each one doubling and one addition, result
+  chosen with `selectznz`. No branch or table index depends on the scalar.
+- `ck521r1_point_from_affine` rejects coordinates >= p and points off the curve;
+  `ck521r1_point_to_affine` inverts Z by Fermat (public exponent p - 2);
+  `ck521r1_ecdh` validates the peer point and returns the affine x-coordinate.
+- Octet strings are 66 octets, little-endian (the fiat-crypto convention; SEC 1 uses
+  big-endian).
+
+```bash
+python3 test_ec.py              # both widths, about half a minute
+```
+
+`test_ec.py` compares against an independent affine implementation with Python
+integers: random sums, a chain with projective inputs, P + P, P + (-P), P + O,
+O + O, scalar multiples including 0, n - 1, n, n + 1 and 2^521 - 1, rejection of
+invalid points, and the known-answer vectors in `../../test-vectors/ck521r1-kat.json`
+(d*G and the ECDH secret in both directions). Result for the committed files (gcc on
+Linux x86-64): all checks passed at 64 and 32 bit. Swapping an operand or a constant
+in a copy of the C file makes the test fail.
+
+Scope: the field operations carry fiat-crypto's guarantees as described above; the
+point layer is tested, not formally verified. "No secret-dependent branch" is a
+statement about the source, not about a compiled binary or a device. The scalar is
+not blinded and the code has no protection against fault injection. The 32-bit
+build was tested as compiled for x86-64, not on a 32-bit target.
+
 ## Licence
 
 fiat-crypto is licensed MIT OR Apache-2.0 OR BSD-1-Clause and is used here under
-Apache-2.0. `test_fiat.py` is under this repository's Apache-2.0 licence; the
-inversion wrapper inside it follows fiat-crypto's
-`inversion/c/inversion_template.c`.
+Apache-2.0. `test_fiat.py`, `ck521r1_ec.c` and `test_ec.py` are under this
+repository's Apache-2.0 licence; the inversion wrapper inside `test_fiat.py` follows
+fiat-crypto's `inversion/c/inversion_template.c`.
