@@ -56,8 +56,24 @@ The 19 blocks cover the file from byte 4,860 to the end. The 4,860 bytes before
 that (header comment, `#include`, typedefs, macros, `value_barrier`) are covered by
 check 1 only.
 
-32 bit, `ck521r1_32.c`: the run was still in progress when this was written (17 limbs take
-about 16 times as long); the result will be added here.
+32 bit, `ck521r1_32.c` (SHA-256 `a27e7fe4...a1e0d25c`): all checks passed, with the
+same outcome per function.
+
+| function | recomputed text in file | theorem for m = p, w = 32 | Coq run |
+|----------|-------------------------|---------------------------|---------|
+| whole file via the command-line function | identical, 779,508 bytes | - | 64 min |
+| `addcarryx_u32`, `subborrowx_u32`, `mulx_u32`, `cmovznz_u32` | once each | yes, no axioms | 20 s |
+| `mul`, `square`, `to_montgomery` | once each | yes, no axioms | 42 min |
+| `from_montgomery` | once | yes, no axioms | 40 min |
+| `add`, `sub`, `opp`, `nonzero`, `selectznz` | once each | yes, no axioms | 20 s |
+| `to_bytes`, `from_bytes` | once each | yes, no axioms | 25 s |
+| `set_one` | once | yes, no axioms | 30 min |
+| `msat`, `divstep`, `divstep_precomp` | once each | none: fiat-crypto has no lemma | up to 32 min |
+
+Here the 19 blocks cover the file from byte 5,096 to the end. With 17 limbs one
+synthesis of `mul` takes about 13 minutes inside Coq, and each file runs it three
+times (once to obtain the result, twice in the kernel). The whole 32-bit check took
+64 minutes on eight cores and stayed below 12 GB of memory.
 
 Negative tests of the check itself (64 bit, done by hand on copies): with the
 `unfold_value_barrier` or the `static` option flipped in `Op.v.in`, or with m + 2
@@ -100,7 +116,7 @@ python3 instance_check.py      # both word sizes; --width 64 for one
 No root and no opam: everything is built from GitHub sources below `./work`
 (set `CK521_COQ_WORK` for another place). Needed on the machine: git, make, a C
 compiler, m4, the GMP headers and Python 3. Measured on eight x86-64 cores with
-31 GB: toolchain 4 min, library 13 min, 64-bit check 7 min.
+31 GB: toolchain 4 min, library 13 min, 64-bit check 7 min, 32-bit check 64 min.
 
 Versions of the run recorded above:
 

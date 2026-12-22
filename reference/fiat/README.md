@@ -61,8 +61,7 @@ branches, no loops and no data-dependent array indices at the source level.
   19 synthesized functions, without axioms: `mul`, `square`, `add`, `sub`, `opp`,
   `from_montgomery`, `to_montgomery`, `nonzero`, `selectznz`, `to_bytes`,
   `from_bytes`, `set_one` and the helpers `addcarryx`, `subborrowx`, `mulx`,
-  `cmovznz`. This is complete for the 64-bit file; the 32-bit run
-  was still in progress when this was written.
+  `cmovznz`. Both files, 64 and 32 bit, passed.
 - No theorem exists for `msat`, `divstep` and `divstep_precomp`, the three functions
   for Bernstein-Yang inversion. fiat-crypto v0.1.6 prints a specification above
   them but has no lemma that ties it to the generated code, and that text contains
