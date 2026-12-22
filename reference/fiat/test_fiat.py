@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """
 test_fiat.py - Differentialtest der von fiat-crypto erzeugten Feldarithmetik fuer
-ck521r1 (ck521r1_64.c, optional ck521r1_32.c) gegen Python-Ganzzahlen.
+ck521r1 (ck521r1_64.c und ck521r1_32.c) gegen Python-Ganzzahlen.
 
 Die erzeugte C-Datei wird unveraendert per #include in einen kleinen Wrapper
 gezogen, als Shared Library uebersetzt und ueber ctypes aufgerufen. Geprueft wird
@@ -26,7 +26,7 @@ bewiesenen Pipeline ab (Ausgabe als C-Text, Compiler), siehe README.md.
 Benoetigt: Python 3 und einen C-Compiler (cc/gcc/clang). 64-Bit-Datei: __int128.
 
 Beispiel:
-  python3 test_fiat.py                 # 64 Bit, 20000 Zufallsvektoren
+  python3 test_fiat.py                 # 64 und 32 Bit, je 20000 Zufallspaare
   python3 test_fiat.py --width 32 --n 5000
 """
 import argparse
@@ -223,7 +223,7 @@ def run(width, src, params, spec, n_random, cc, seed):
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description="Differentialtest der fiat-crypto-Feldarithmetik fuer ck521r1.")
-    ap.add_argument("--width", choices=["64", "32", "both"], default="64")
+    ap.add_argument("--width", choices=["64", "32", "both"], default="both")
     ap.add_argument("--n", type=int, default=20000, help="Anzahl Zufallspaare")
     ap.add_argument("--seed", type=int, default=521)
     ap.add_argument("--cc", default=os.environ.get("CC", "cc"))
