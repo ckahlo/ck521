@@ -4,8 +4,8 @@
 
 Independent Submission                                          C. Kahlo
 Internet-Draft                                                   VX4.NET
-Intended status: Informational                          20 December 2026
-Expires: 23 June 2027
+Intended status: Informational                          22 December 2026
+Expires: 25 June 2027
 
 
    ck521: A Rigid 521-bit Short-Weierstrass Elliptic Curve for Secure
@@ -46,14 +46,14 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 23 June 2027.
+   This Internet-Draft will expire on 25 June 2027.
 
 
 
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 1]
+Kahlo                     Expires 25 June 2027                  [Page 1]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -82,45 +82,46 @@ Table of Contents
      4.2.  Acceptance predicate  . . . . . . . . . . . . . . . . . .   7
      4.3.  Domain parameters . . . . . . . . . . . . . . . . . . . .   8
    5.  Verification  . . . . . . . . . . . . . . . . . . . . . . . .   9
-   6.  Security Considerations . . . . . . . . . . . . . . . . . . .  10
-     6.1.  Epistemic status: three tiers of claims . . . . . . . . .  10
-     6.2.  Twist security  . . . . . . . . . . . . . . . . . . . . .  10
-     6.3.  Standard ECDLP hardening  . . . . . . . . . . . . . . . .  11
-     6.4.  On the discriminant and the CM claim  . . . . . . . . . .  11
-     6.5.  CM discriminant certificate . . . . . . . . . . . . . . .  11
-     6.6.  Rigidity as a hedge against an unknown attack . . . . . .  13
+     5.1.  Order proof without point counting  . . . . . . . . . . .  10
+   6.  Security Considerations . . . . . . . . . . . . . . . . . . .  11
+     6.1.  Epistemic status: three tiers of claims . . . . . . . . .  11
+     6.2.  Twist security  . . . . . . . . . . . . . . . . . . . . .  12
+     6.3.  Standard ECDLP hardening  . . . . . . . . . . . . . . . .  12
+     6.4.  On the discriminant and the CM claim  . . . . . . . . . .  12
+     6.5.  CM discriminant certificate . . . . . . . . . . . . . . .  13
+     6.6.  Rigidity as a hedge against an unknown attack . . . . . .  14
      6.7.  Structure-freeness made concrete: no special-form
-            prime  . . . . . . . . . . . . . . . . . . . . . . . . .  13
-     6.8.  Threat model: two clocks  . . . . . . . . . . . . . . . .  14
-     6.9.  Harvest-now-decrypt-later, calibrated . . . . . . . . . .  15
-     6.10. Realistic appraisal of the quantum timeline . . . . . . .  16
+            prime  . . . . . . . . . . . . . . . . . . . . . . . . .  15
+     6.8.  Threat model: two clocks  . . . . . . . . . . . . . . . .  16
+     6.9.  Harvest-now-decrypt-later, calibrated . . . . . . . . . .  17
+     6.10. Realistic appraisal of the quantum timeline . . . . . . .  17
      6.11. Design philosophy: structure-freeness vs.
-            anti-grinding  . . . . . . . . . . . . . . . . . . . . .  17
-       6.11.1.  The binding condition  . . . . . . . . . . . . . . .  17
-       6.11.2.  The prime-twist ideal, achieved  . . . . . . . . . .  18
-   7.  Functional Test Vectors . . . . . . . . . . . . . . . . . . .  18
-   8.  Implementation considerations . . . . . . . . . . . . . . . .  19
+            anti-grinding  . . . . . . . . . . . . . . . . . . . . .  18
+       6.11.1.  The binding condition  . . . . . . . . . . . . . . .  19
+       6.11.2.  The prime-twist ideal, achieved  . . . . . . . . . .  19
+   7.  Functional Test Vectors . . . . . . . . . . . . . . . . . . .  19
+   8.  Implementation considerations . . . . . . . . . . . . . . . .  20
      8.1.  Optional fast doubling via the incidental A = -3
-           isomorphism . . . . . . . . . . . . . . . . . . . . . . .  20
-     8.2.  Implementation status . . . . . . . . . . . . . . . . . .  20
-   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  22
-   10. Security Considerations Summary . . . . . . . . . . . . . . .  22
-   11. References  . . . . . . . . . . . . . . . . . . . . . . . . .  22
+           isomorphism . . . . . . . . . . . . . . . . . . . . . . .  21
+     8.2.  Implementation status . . . . . . . . . . . . . . . . . .  21
+   9.  IANA Considerations . . . . . . . . . . . . . . . . . . . . .  23
+   10. Security Considerations Summary . . . . . . . . . . . . . . .  23
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 2]
+Kahlo                     Expires 25 June 2027                  [Page 2]
 
 Internet-Draft                    ck521                    December 2026
 
 
-     11.1.  Normative References . . . . . . . . . . . . . . . . . .  22
-     11.2.  Informative References . . . . . . . . . . . . . . . . .  23
-   Appendix A.  Scan log / null result (prototype) . . . . . . . . .  24
-   Appendix B.  Montgomery constants for verification  . . . . . . .  24
-   Appendix C.  Reproduction scripts . . . . . . . . . . . . . . . .  25
-   Appendix D.  Acknowledgements . . . . . . . . . . . . . . . . . .  25
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  26
+   11. References  . . . . . . . . . . . . . . . . . . . . . . . . .  23
+     11.1.  Normative References . . . . . . . . . . . . . . . . . .  23
+     11.2.  Informative References . . . . . . . . . . . . . . . . .  24
+   Appendix A.  Scan log / null result (prototype) . . . . . . . . .  25
+   Appendix B.  Montgomery constants for verification  . . . . . . .  25
+   Appendix C.  Reproduction scripts . . . . . . . . . . . . . . . .  26
+   Appendix D.  Acknowledgements . . . . . . . . . . . . . . . . . .  27
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  27
 
 1.  Introduction
 
@@ -161,15 +162,15 @@ Internet-Draft                    ck521                    December 2026
    Minimality and structure-freeness are therefore complementary, not
    opposed: a minimal parameter is structure-free.  Prior "verifiably
    pseudo-random" constructions such as [RFC5639] obtain structure-
-   freeness from randomness for all coefficients; ck521 instead applies,
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 3]
+Kahlo                     Expires 25 June 2027                  [Page 3]
 
 Internet-Draft                    ck521                    December 2026
 
 
+   freeness from randomness for all coefficients; ck521 instead applies,
    per parameter, the mechanism that achieves structure-freeness with
    the least residual freedom -- using minimality wherever it does not
    itself induce structure (because minimality additionally removes the
@@ -220,8 +221,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-
-Kahlo                     Expires 23 June 2027                  [Page 4]
+Kahlo                     Expires 25 June 2027                  [Page 4]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 5]
+Kahlo                     Expires 25 June 2027                  [Page 5]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 6]
+Kahlo                     Expires 25 June 2027                  [Page 6]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -366,7 +366,7 @@ Internet-Draft                    ck521                    December 2026
      = 1, i.e. 0x02 || 00..01 (67 octets, the standard SEC1 length).
      The benefit of the smallest-x rule is the minimal x-value itself,
      not a shorter encoding: X = 1 is the smallest admissible x, and
-     the curve-equation term A_X = A_1 needs no multiplication -- as
+     the curve-equation term A*X = A*1 needs no multiplication -- as
      cheap as the x = 0 case would have been, but reached rigidly
      rather than by picking a small x.
 
@@ -389,7 +389,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 7]
+Kahlo                     Expires 25 June 2027                  [Page 7]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 8]
+Kahlo                     Expires 25 June 2027                  [Page 8]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -485,30 +485,36 @@ h  = 1
 5.  Verification
 
    An independent party re-derives and checks ck521 as follows
-   (reference: verify521.py, Appendix C):
+   (reference: verify521.py and order_proof.py, Appendix C):
 
    1.  Re-run the generation procedure of Section 4.1 from the published
        seed and confirm that it yields exactly p, A, B and G above (p at
        p-index 350, the curve at search index i = 49117).
 
    2.  Confirm the field prime p is prime -- proven, not merely probable
-       (APR-CL; e.g. PARI isprime) -- 521-bit, with p = 3 (mod 4).
+       (APR-CL, e.g. PARI isprime; or the published ECPP certificate,
+       Section 5.1) -- 521-bit, with p = 3 (mod 4).
 
-   3.  Confirm the curve is non-singular: 4_A^3 + 27_B^2 != 0 (mod p).
-
-   4.  Re-count #E independently (e.g. via SEA / ellcard) and confirm #E
-       = n with h = 1.
+   3.  Confirm the curve is non-singular: 4*A^3 + 27*B^2 != 0 (mod p).
 
 
 
-Kahlo                     Expires 23 June 2027                  [Page 9]
+
+
+Kahlo                     Expires 25 June 2027                  [Page 9]
 
 Internet-Draft                    ck521                    December 2026
 
 
+   4.  Confirm #E = n with h = 1.  No point count is needed: G satisfies
+       the curve equation, n is prime, n*G = O and 2n > p + 1 +
+       2*sqrt(p) together imply #E = n (Section 5.1; reference
+       order_proof.py).  An independent re-count (e.g. via SEA /
+       ellcard) remains available as a cross-check.
+
    5.  Verify every criterion of Section 4.2 against the parameters,
        including that n and the twist order #E' = p + 1 + t are prime
-       (proven).
+       (proven; APR-CL or the published ECPP certificates, Section 5.1).
 
    6.  Re-verify the CM-discriminant proof (reference cm_verify.py,
        Appendix C; certificate Section 6.5): rebuild -D = 4p - t^2 from
@@ -523,6 +529,76 @@ Internet-Draft                    ck521                    December 2026
    additionally establishes operation (the curve works as a group for
    ECDH and ECDSA).
 
+5.1.  Order proof without point counting
+
+   Step 4 above does not need a point count.  The following facts, each
+   checkable with integer arithmetic alone, imply #E = n (reference:
+   order_proof.py, Appendix C):
+
+   *  (a) p is prime and p > 3;
+
+   *  (b) the curve is non-singular (step 3);
+
+   *  (c) G = (X, Y) satisfies the curve equation, so G is an affine
+      point and G != O;
+
+   *  (d) n is prime;
+
+   *  (e) n*G = O;
+
+   *  (f) 2n > p + 1 + 2*sqrt(p), checked exactly as 2n > p + 1 and (2n
+      - p - 1)^2 > 4p.
+
+
+
+
+
+
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 10]
+
+Internet-Draft                    ck521                    December 2026
+
+
+   By (c), (d) and (e) the point G has order exactly n, hence n divides
+   #E.  By Hasse's theorem #E <= p + 1 + 2*sqrt(p), which is below 2n by
+   (f).  The only positive multiple of n below 2n is n itself, so #E = n
+   and h = 1.  The trace is then t = p + 1 - n and the twist order is
+   #E' = p + 1 + t. order_proof.py additionally proves #E' by the same
+   argument on the twist itself (for p = 3 (mod 4): y^2 = x^3 + A*x -
+   B), independently of the relation #E + #E' = 2p + 2.
+
+   Primality of p, n and #E' is proven by APR-CL (steps 2 and 5) and,
+   independently, by ECPP certificates [GoldwasserKilian1986]
+   [AtkinMorain1993] published with the parameters (params/
+   ck521r1-ecpp.json; generated with PARI primecert, reference
+   ecpp_cert.py).  A certificate is a chain of steps (N, t, s, a, (x,
+   y)).  With m = N + 1 - t, q = m / s, b = y^2 - x^3 - a*x (mod N) and
+   P = (x, y), a step is accepted if all of the following hold:
+
+   *  gcd(N, 6) = 1 and t^2 < 4N;
+
+   *  s divides m, and q > (N^(1/4) + 1)^2;
+
+   *  gcd(4*a^3 + 27*b^2, N) = 1;
+
+   *  s*P is an affine point and q*(s*P) = O on y^2 = x^3 + a*x + b
+      modulo N, computed in affine coordinates with every inversion
+      required to hit a unit modulo N.
+
+   If q is prime, an accepted step proves N prime: modulo every prime
+   divisor l of N the point s*P has order q, so q <= (sqrt(l) + 1)^2; a
+   composite N would have a prime divisor l <= sqrt(N), contradicting
+   the bound on q.  The q of each step is the N of the next; the last q
+   is below 2^64 and is decided by the Miller-Rabin test with the bases
+   2, 3, 5, ..., 37, which is deterministic in that range.  ECPP is
+   randomized, so a re-generated certificate generally differs; any
+   chain that passes the checks above is a proof. order_proof.py uses
+   only the Python standard library: neither PARI nor SEA data is needed
+   to check this section.
+
 6.  Security Considerations
 
 6.1.  Epistemic status: three tiers of claims
@@ -531,10 +607,22 @@ Internet-Draft                    ck521                    December 2026
    should be able to tell, for every security statement, which tier it
    is:
 
+
+
+
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 11]
+
+Internet-Draft                    ck521                    December 2026
+
+
    *  Proof: proven facts about the curve -- the field prime p prime (by
-      APR-CL, not merely a probable prime), n prime (cofactor 1), the
-      twist prime (cofactor 1), the endomorphism verification by ideal-
-      order testing (Section 4.2).
+      APR-CL and by a published ECPP certificate, not merely a probable
+      prime), #E = n by the order proof of Section 5.1, n prime
+      (cofactor 1), the twist prime (cofactor 1), the endomorphism
+      verification by ideal-order testing (Section 4.2).
 
    *  Bounded observation: empirical, scope-limited statements -- e.g.
       "structured lattices saw a documented but impractical result,
@@ -554,14 +642,6 @@ Internet-Draft                    ck521                    December 2026
    on the twist at all, so small-subgroup and generic twist discrete-log
    attacks have no purchase.  This is the strongest form of twist
    security -- stronger than the mere large-prime-factor bound (>= 500
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 10]
-
-Internet-Draft                    ck521                    December 2026
-
-
    bits) that the acceptance predicate keeps only as a fallback and that
    the earlier prototype met with a 518-bit (non-prime) twist (see
    Section 1.2).
@@ -587,6 +667,13 @@ Internet-Draft                    ck521                    December 2026
    quadratic field K = Q(sqrt(D)).  The class-group ideal-order test of
    Section 4.2, applied in Cl(D_K), gives h(O_K) > 10^7.
 
+
+
+Kahlo                     Expires 25 June 2027                 [Page 12]
+
+Internet-Draft                    ck521                    December 2026
+
+
    ck521 therefore does make the strong endomorphism statement: the CM
    field has class number far above any small-discriminant CM case, and
    -D is squarefree and D fundamental -- a proof (Tier 1, Section 6.1),
@@ -606,17 +693,6 @@ Internet-Draft                    ck521                    December 2026
    t^2 > 0 (so D = t^2 - 4p < 0 is the Frobenius discriminant); q1, q2
    the prime factors of -D; D_K the fundamental field discriminant;
    h(O_K) the class number of the maximal order.
-
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 11]
-
-Internet-Draft                    ck521                    December 2026
-
 
 t   = -2249901430133498608561399766088457679642948279137490120261917364024008242286715
 
@@ -646,6 +722,14 @@ h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
    *  S1: bounded trial division (to 2^32) finds no factor, so |D_K| >
       2^32; by Watkins [Watkins2004] this already gives h(O_K) > 100.
 
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 13]
+
+Internet-Draft                    ck521                    December 2026
+
+
    *  S2: ideal-order test in the class group (test prime l = 5)
       exhibits an ideal of order > 10^7, so h(Z[pi]) > 10^7.
 
@@ -661,18 +745,6 @@ h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
    published p and n, the exhibited factorization (checkable by one
    multiplication), APR-CL primality of q1 and q2, and the ideal-order
    computation.
-
-
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 12]
-
-Internet-Draft                    ck521                    December 2026
-
 
 6.6.  Rigidity as a hedge against an unknown attack
 
@@ -705,6 +777,15 @@ Internet-Draft                    ck521                    December 2026
    Against quantum attack this hedge buys nothing (see Section 6.8); it
    is a classical hedge.
 
+
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 14]
+
+Internet-Draft                    ck521                    December 2026
+
+
 6.7.  Structure-freeness made concrete: no special-form prime
 
    The hedge of Section 6.6 is not only abstract; it has a concrete,
@@ -715,20 +796,6 @@ Internet-Draft                    ck521                    December 2026
    reduction.  That structure is an efficiency feature, not a security
    requirement, and no public attack exploits it for the discrete-log
    problem.
-
-
-
-
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 13]
-
-Internet-Draft                    ck521                    December 2026
-
 
    ck521 nonetheless forgoes it: p is verifiably pseudo-random and
    explicitly not of special form (Section 4.1).  This is the hedge
@@ -767,6 +834,14 @@ Internet-Draft                    ck521                    December 2026
    reduction, with no prime-shape-dependent conditional step and no
    masking bias from long runs; the surface is removed by construction
    rather than by implementation discipline.  This is an implementation-
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 15]
+
+Internet-Draft                    ck521                    December 2026
+
+
    level attack surface, not an ECDLP attack -- the discrete-log claim
    above is unchanged -- but on the constrained and hardware targets
    ck521 is aimed at (Section 8), that is exactly the surface that
@@ -775,16 +850,6 @@ Internet-Draft                    ck521                    December 2026
 6.8.  Threat model: two clocks
 
    ck521 is engineered against two timelines that must not be conflated.
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 14]
-
-Internet-Draft                    ck521                    December 2026
-
 
    The classical clock is the acute one.  Here structure-freeness,
    rigidity and a 521-bit field hedge against classical cryptanalysis
@@ -822,6 +887,17 @@ Internet-Draft                    ck521                    December 2026
    when, or whether, that gap closes; the one asymmetry that compels
    hedging regardless is harvest-now-decrypt-later.
 
+
+
+
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 16]
+
+Internet-Draft                    ck521                    December 2026
+
+
 6.9.  Harvest-now-decrypt-later, calibrated
 
    Harvest-now-decrypt-later (HNDL) -- record ciphertext today, decrypt
@@ -834,14 +910,6 @@ Internet-Draft                    ck521                    December 2026
    Z, where X is how long the data must stay secret, Y is the migration
    time, and Z is the time until a quantum computer can decrypt it.  For
    data with a short secrecy lifetime (session content, short-lived
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 15]
-
-Internet-Draft                    ck521                    December 2026
-
-
    tokens) HNDL is moot -- by the time Z arrives the data is worthless.
    It is a genuine threat only for long-secrecy data: state secrets,
    health records, long-lived identity and root keys.
@@ -878,6 +946,14 @@ Internet-Draft                    ck521                    December 2026
    (Gidney & Ekera 2019, arXiv:1905.09749) to under one million (Gidney
    2025, arXiv:2505.15917); ECC-256 is quantum-easier than RSA (roughly
    3x fewer logical qubits) and is expected to be the first widely
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 17]
+
+Internet-Draft                    ck521                    December 2026
+
+
    deployed scheme compromised, with a 2026 estimate (Babbush et al.,
    Google; ePrint 2026/625) putting secp256k1 at under half a million
    physical qubits in minutes on an assumed superconducting device.  But
@@ -889,14 +965,6 @@ Internet-Draft                    ck521                    December 2026
    1e-9, billions of error-free operations, and the set/readout and
    cryogenic control that must scale with them.  The estimates shrink;
    the machine does not (yet).
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 16]
-
-Internet-Draft                    ck521                    December 2026
-
 
    Second, blanket "factor-N speedup" claims are unsound.  An
    exponential quantum advantage requires rare algebraic structure
@@ -934,6 +1002,14 @@ Internet-Draft                    ck521                    December 2026
       grinding posture, since a minimal value has no free bits to
       search.
 
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 18]
+
+Internet-Draft                    ck521                    December 2026
+
+
 6.11.1.  The binding condition
 
    The anti-grinding guarantee of a minimal coefficient is conditional.
@@ -945,14 +1021,6 @@ Internet-Draft                    ck521                    December 2026
 
    *  pre-committed: P is published and fixed BEFORE the search, so the
       criteria set cannot itself be tuned to steer the outcome.
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 17]
-
-Internet-Draft                    ck521                    December 2026
-
 
    If P could be adjusted after the fact, the predicate would become the
    grinding knob that the minimal-B choice was meant to remove.
@@ -993,19 +1061,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 18]
+Kahlo                     Expires 25 June 2027                 [Page 19]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1061,7 +1117,7 @@ ECDH (shared x-coordinate):
 
 
 
-Kahlo                     Expires 23 June 2027                 [Page 19]
+Kahlo                     Expires 25 June 2027                 [Page 20]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1070,14 +1126,14 @@ Internet-Draft                    ck521                    December 2026
 
    Many secure-element accelerators -- and the NIST prime curves, which
    all fix A = -3 -- exploit the A = -3 point-doubling shortcut: in
-   Jacobian coordinates the doubling term 3_X^2 + A_Z^4 collapses to
-   3_(X - Z^2)_(X + Z^2), saving work per doubling. ck521r1 does NOT set
+   Jacobian coordinates the doubling term 3*X^2 + A*Z^4 collapses to
+   3*(X - Z^2)*(X + Z^2), saving work per doubling. ck521r1 does NOT set
    A = -3 (A is verifiably pseudo-random; see Section 1.1), but A/(-3)
    is a quadratic residue mod p, so the curve is F_p-isomorphic to a
    curve with coefficient -3: because p = 3 (mod 4) a quadratic residue
    is also a fourth power, so there is u with u^4 = -3/A, and the map
-   (x, y) -> (u^2_x, u^3_y) carries E onto y^2 = x^3 - 3_x + B'' with
-   B'' = B_u^6 (so A'' = A*u^4 = -3).  (Numerically verified for
+   (x, y) -> (u^2*x, u^3*y) carries E onto y^2 = x^3 - 3*x + B'' with
+   B'' = B*u^6 (so A'' = A*u^4 = -3).  (Numerically verified for
    ck521r1.)
 
    An implementation MAY therefore run its inner doubling on the A = -3
@@ -1117,7 +1173,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                 [Page 20]
+Kahlo                     Expires 25 June 2027                 [Page 21]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1173,7 +1229,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                 [Page 21]
+Kahlo                     Expires 25 June 2027                 [Page 22]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1229,7 +1285,7 @@ Internet-Draft                    ck521                    December 2026
 
 
 
-Kahlo                     Expires 23 June 2027                 [Page 22]
+Kahlo                     Expires 25 June 2027                 [Page 23]
 
 Internet-Draft                    ck521                    December 2026
 
@@ -1248,11 +1304,19 @@ Internet-Draft                    ck521                    December 2026
 
 11.2.  Informative References
 
+   [AtkinMorain1993]
+              Atkin, A. O. L. and F. Morain, "Elliptic Curves and
+              Primality Proving", Math. Comp. 61 (1993), 29-68, 1993.
+
    [BelaidRivain2021]
               Belaid, S. and M. Rivain, "High Order Side-Channel
               Security for Elliptic-Curve Implementations", IACR
               ePrint 2021/1580, 2021,
               <https://eprint.iacr.org/2021/1580>.
+
+   [GoldwasserKilian1986]
+              Goldwasser, S. and J. Kilian, "Almost All Primes Can Be
+              Quickly Certified", STOC 1986, pp. 316-329, 1986.
 
    [RFC5639]  Lochter, M. and J. Merkle, "Elliptic Curve Cryptography
               (ECC) Brainpool Standard Curves and Curve Generation",
@@ -1274,21 +1338,17 @@ Internet-Draft                    ck521                    December 2026
               ICICS 2005, LNCS 3783, pp. 169-180, 2005,
               <https://doi.org/10.1007/11602897_15>.
 
-   [Watkins2004]
-              Watkins, M., "Class numbers of imaginary quadratic
-              fields", Math. Comp. 73 (2004), 907-938, 2004.
 
 
 
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 23]
+Kahlo                     Expires 25 June 2027                 [Page 24]
 
 Internet-Draft                    ck521                    December 2026
 
+
+   [Watkins2004]
+              Watkins, M., "Class numbers of imaginary quadratic
+              fields", Math. Comp. 73 (2004), 907-938, 2004.
 
 Appendix A.  Scan log / null result (prototype)
 
@@ -1334,17 +1394,15 @@ m'  = -p^-1 mod 2^64 = 0x019b3c14b70bd265
 R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b3266e6a869ccf72c2c7bc24b3f589882f1b052896e5653635ed70fe3aa2cb2094812ff675c3a350d782038b2
 R^2 = 2^1152 mod p   = 0x1b337a1786acfc7a1afc695a9e347df1ce35fd17b7fe6df8538a3fc7f7ae6de4b0d072ba706549f586e66ae9bbf679068d23706e1342a7e74e9e0d91b7adabfec89
 
-   32-bit limbs (17 limbs, R = 2^544):
 
 
 
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 24]
+Kahlo                     Expires 25 June 2027                 [Page 25]
 
 Internet-Draft                    ck521                    December 2026
 
+
+   32-bit limbs (17 limbs, R = 2^544):
 
 m'  = -p^-1 mod 2^32 = 0xb70bd265
 R   = 2^544  mod p   = 0xfb37373aa96300dc5ab9536c32766696ced30c6c6073065d39d561e84c48dfbbf4ca0d77ddcda5d8bc6ef8c881cad027caff24679949da36bf4e6150137094473c
@@ -1360,6 +1418,13 @@ Appendix C.  Reproduction scripts
       criteria, per-hit verification).
 
    *  verify521.py -- structural verification (Section 4.2, Section 5).
+
+   *  order_proof.py -- proof of #E = n without a point count and check
+      of the ECPP certificates for p, n and #E'; Python standard library
+      only (Section 5.1).
+
+   *  ecpp_cert.py -- generation of the ECPP certificates with PARI
+      primecert (Section 5.1).
 
    *  cm_disc.py -- staged CM-discriminant proof S0-S2/S4 (Section 6.5).
 
@@ -1382,25 +1447,28 @@ cm_ecm.py       f2cf62cdd96d9ac812ad7aa8036231f70a0ee972f9243141c79b0eada69bd80d
 cm_verify.py    af4dc045be8a9e1b6f2d09aa52a8740c1ad21208bb3069313592edb8645fee3e
 curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
 
+
+
+
+
+
+
+Kahlo                     Expires 25 June 2027                 [Page 26]
+
+Internet-Draft                    ck521                    December 2026
+
+
    A reviewer confirms the reference tools by re-computing these digests
    over the published files.  Any change to a script yields a different
-   digest and requires re-freezing.
+   digest and requires re-freezing.  (TODO: order_proof.py, ecpp_cert.py
+   and params/ck521r1-ecpp.json are not yet in the frozen set; add their
+   digests when they are frozen.)
 
 Appendix D.  Acknowledgements
 
    The author thanks the friends and colleagues who gave support and
    feedback during this work.  They are not named individually at this
    stage.
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 25]
-
-Internet-Draft                    ck521                    December 2026
-
 
    The derivation and the verification tooling (Appendix C) were
    developed with the help of an AI assistant; all domain parameters and
@@ -1441,16 +1509,4 @@ Author's Address
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-Kahlo                     Expires 23 June 2027                 [Page 26]
+Kahlo                     Expires 25 June 2027                 [Page 27]
