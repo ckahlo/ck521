@@ -50,24 +50,58 @@ branches, no loops and no data-dependent array indices at the source level.
 
 ## What is proven, and what is not
 
-- fiat-crypto's synthesis pipeline is implemented and proven correct in Coq. For the
+- fiat-crypto's synthesis pipeline is implemented and proven correct in Coq. For a
   given modulus and word size it derives code that meets the pre- and postconditions
   printed above each function. For `mul`, for example: inputs below m, output below
   m, and `eval (from_montgomery out1) mod m = (eval (from_montgomery arg1) * eval
   (from_montgomery arg2)) mod m`.
-- Trusted, not proven: the extraction of that pipeline from Coq to OCaml and its
-  compilation, the final printing step to C, and the C compiler. fiat-crypto's
-  README states that only the Bedrock2 backend comes with proofs and that "none of
-  the other backends have any proofs about them".
-- No Coq proof object for this particular instance has been checked. Running the
-  synthesis for this prime inside Coq would close that gap up to the C printer.
+- That proof has been instantiated and checked for this prime, see `coq/README.md`.
+  Coq 8.20.1 recomputes the C file from fiat-crypto's command-line function, byte
+  for byte, and its kernel checks the correctness theorem for m = p for 16 of the
+  19 synthesized functions, without axioms: `mul`, `square`, `add`, `sub`, `opp`,
+  `from_montgomery`, `to_montgomery`, `nonzero`, `selectznz`, `to_bytes`,
+  `from_bytes`, `set_one` and the helpers `addcarryx`, `subborrowx`, `mulx`,
+  `cmovznz`. This is complete for the 64-bit file; the 32-bit run
+  was still in progress when this was written.
+- No theorem exists for `msat`, `divstep` and `divstep_precomp`, the three functions
+  for Bernstein-Yang inversion. fiat-crypto v0.1.6 prints a specification above
+  them but has no lemma that ties it to the generated code, and that text contains
+  errors (next section). Here they are covered by the differential test only.
+  `ck521r1_ec.c` inverts by Fermat and does not use them.
+- Trusted, not proven: the final printing step to C, the fixed preamble that the
+  printer emits (typedefs, macros and `value_barrier`, an inline-assembly identity
+  function), and the C compiler. fiat-crypto's README states that only the Bedrock2
+  backend comes with proofs and that "none of the other backends have any proofs
+  about them". The extraction of the pipeline to OCaml and the release binary are
+  no longer part of the chain for these two files, because Coq itself reproduces
+  them.
 - Constant time is a source-level property here: straight-line code, and
   `--use-value-barrier` shields the conditional moves from compiler pattern matching.
   It is not a side-channel evaluation of any compiled binary or device.
 
-The cross-check above and `test_fiat.py` address the unproven tail of that chain:
-agreement of three builds guards against a miscompiled generator, the differential
-test against a wrong C rendering or a compiler problem on the test machine.
+`test_fiat.py` addresses the unproven tail of that chain: a wrong C rendering or a
+compiler problem on the test machine, and the three functions without a theorem.
+
+## Erratum: comments of the Bernstein-Yang functions
+
+The generated files are kept exactly as fiat-crypto wrote them. Three of the
+comments in them are wrong and should be read as follows (same in both files):
+
+| function | comment as printed | what the code does |
+|----------|--------------------|--------------------|
+| `divstep_precomp` | `eval (from_montgomery out1) = ⌊(m - 1) / 2⌋^i` | `((m + 1) / 2)^i mod m`, that is 2^(-i) mod m; i = 1505 for ck521r1 |
+| `msat` | `0 ≤ eval out1 < m` | out1 is m itself (`twos_complement_eval out1 = m` is correct), so `eval out1 = m` |
+| `divstep`, first case of `out5` | `eval (from_montgomery arg4) - eval (from_montgomery arg4)` | `eval (from_montgomery arg5) - eval (from_montgomery arg4)` |
+
+All three were confirmed numerically on the compiled code. The exponent i is odd
+here, so the printed `divstep_precomp` value differs from the true one by its sign
+as well as by the missing reduction. Upstream knows the problem: issue #1945 of
+mit-plv/fiat-crypto (open since August 2024) and the draft pull requests #2413 and
+#2417 (September 2026), which correct the three specifications and add the missing
+proofs. They were not merged as of master `88d4884b1` (2026-12-18); upstream's
+own files for P-256 and secp256k1 show the same `divstep_precomp` mismatch. Only
+comment text is affected: the inversion built from these functions passes
+`test_fiat.py`.
 
 ## Test
 

@@ -17,3 +17,6 @@ job is to be obviously correct and to serve as the oracle for the `../impl/` tar
   projective addition (no special cases, see `../tools/complete_add.py`), scalar
   multiplication with one doubling and one addition per bit, point validation and
   ECDH; test `fiat/test_ec.py` (both word sizes, independent Python reference, KAT).
+- `fiat/coq/` -- Coq check of this instance: the C files recomputed inside Coq from
+  fiat-crypto's command-line function, and the correctness theorems instantiated
+  for m = p per function; scripts to rebuild Coq and fiat-crypto without root.
