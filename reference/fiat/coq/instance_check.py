@@ -16,9 +16,11 @@ Zwei Pruefungen je Wortbreite:
           - der Kern prueft  pipeline = Success E  und  druck(pipeline) = (L, E);
           - fuer Funktionen mit Korrektheitslemma in fiat-crypto: der Satz
             "E erfuellt die Spezifikation fuer dieses m und w", ohne Axiome;
-          - L muss genau einmal und lueckenlos in ../ck521r1_<w>.c stehen.
+          - L muss genau einmal in ../ck521r1_<w>.c stehen, und alle Bloecke
+            zusammen ergeben die Datei ab der ersten Funktion lueckenlos.
         Ohne Lemma in fiat-crypto v0.1.6 (nur Text, kein Satz): msat, divstep,
-        divstep_precomp.
+        divstep_precomp. Nicht synthetisiert (fester Text des C-Druckers im
+        Dateikopf): value_barrier_u<w>.
 
 Voraussetzung: toolchain.sh und fiat-crypto.sh sind gelaufen (Verzeichnis work/).
 Nur Python-Standardbibliothek.
@@ -50,10 +52,8 @@ C_NAME = {"one": "set_one"}
 def op_table(w):
     """Liste (name, c_function, STR, EXPR, LEMMA oder None)."""
     t = []
-    ity = "(ToString.int.of_bitwidth false w)"
-    t.append(("value_barrier", "value_barrier_u%d" % w,
-              "Prim.svalue_barrier w prefix " + ity, "Prim.value_barrier w " + ity,
-              "Prim.value_barrier_correct w " + ity))
+    # value_barrier_u<w> ist keine synthetisierte Funktion: der C-Drucker gibt dafuer im
+    # Dateikopf eine feste Inline-Assembler-Identitaet (bzw. ein Makro) aus.
     for op in PRIMS:
         t.append((op, "%s_u%d" % (op, w), "Prim.s%s w prefix w" % op, "Prim.%s w w" % op,
                   "Prim.%s_correct w w" % op))
@@ -112,8 +112,11 @@ def coq_string(path):
     """Inhalt einer von `Redirect ... Eval vm_compute in (s : string)` geschriebenen Datei.
     Coq druckt ein Zeichenkettenliteral roh, nur jedes Anfuehrungszeichen verdoppelt."""
     b = open(path, "rb").read()
-    pre, suf = b'     = "', b'"\n     : string\n'
-    if not (b.startswith(pre) and b.endswith(suf)):
+    pre = b'     = "'
+    for suf in (b'"\n     : string\n', b'"%string\n     : string\n'):
+        if b.startswith(pre) and b.endswith(suf):
+            break
+    else:
         raise ValueError("unerwartetes Format: " + path)
     body = b[len(pre):-len(suf)]
     if re.search(rb'"', body.replace(b'""', b'')):
