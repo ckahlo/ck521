@@ -59,6 +59,13 @@ check 1 only.
 32 bit, `ck521r1_32.c`: the run was still in progress when this was written (17 limbs take
 about 16 times as long); the result will be added here.
 
+Negative tests of the check itself (64 bit, done by hand on copies): with the
+`unfold_value_barrier` or the `static` option flipped in `Op.v.in`, or with m + 2
+in place of m, Coq still proves a theorem, as it should, since the lemmas hold for
+every option set and do not need m to be prime. The recomputed text then no longer
+occurs in the C file, so the comparison fails. It is this text comparison that ties
+a theorem to the file. One flipped bit in a copy of the C file makes check 1 fail.
+
 ## What this establishes, and what it does not
 
 - Established, given Coq's kernel and its bytecode machine: the expressions that 16
