@@ -14,7 +14,7 @@ void fe_mul_cios(uint64_t*,const uint64_t*,const uint64_t*);
 void fe_inv(uint64_t*,const uint64_t*);
 void pt_dbl(pt_t*,const pt_t*);
 void pt_madd(pt_t*,const pt_t*,const aff_t*);
-void pt_table(aff_t*,const uint64_t*,const uint64_t*);
+void pt_table(aff_t*,uint64_t*,uint64_t*,const uint64_t*,const uint64_t*);
 void pt_mul(uint64_t*,uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
 int  recode(int8_t*,const uint64_t*);
 static inline uint64_t rd(void){uint32_t l,h;__asm__ __volatile__("lfence\n\trdtsc":"=a"(l),"=d"(h));return((uint64_t)h<<32)|l;}
@@ -39,8 +39,8 @@ int main(void){
     double M = MIN_OF(300, 300, fe_mul_cios(qx,pxm,pym));
     printf("Baseline: field multiplication M = %.1f cycles\n\n", M);
 
-    aff_t tab[TABN];
-    double t_tab = MIN_OF(300, 20, pt_table(tab,pxm,pym));
+    aff_t tab[TABN]; uint64_t zc_[L_], ai_[L_];
+    double t_tab = MIN_OF(300, 20, pt_table(tab,zc_,ai_,pxm,pym));
     double t_inv = MIN_OF(60, 2, fe_inv(qx,pxm));
 
     pt_t R; memcpy(R.X,tab[0].x,L_*8); memcpy(R.N,tab[0].n,L_*8); memcpy(R.Z,FE_ONE,L_*8);

@@ -21,7 +21,7 @@ void fe_mul_cios(uint64_t*,const uint64_t*,const uint64_t*);
 void fe_inv(uint64_t*,const uint64_t*);
 void pt_dbl(pt_t*,const pt_t*);
 void pt_madd(pt_t*,const pt_t*,const aff_t*);
-void pt_table(aff_t*,const uint64_t*,const uint64_t*);
+void pt_table(aff_t*,uint64_t*,uint64_t*,const uint64_t*,const uint64_t*);
 void pt_mul(uint64_t*,uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
 int  recode(int8_t*,const uint64_t*);
 
@@ -58,8 +58,8 @@ int main(void)
     printf("  S/M = %.3f  (S = the cheaper of the two)\n\n", S/M);
 
     /* curve layer */
-    aff_t tab[TABN];
-    double t_tab = MIN_NS(200, 20, pt_table(tab,a,b));
+    aff_t tab[TABN]; uint64_t zc_[L_], ai_[L_];
+    double t_tab = MIN_NS(200, 20, pt_table(tab,zc_,ai_,a,b));
     pt_mul(qx,qy,KAT[KAT_N-1].k,a,b);            /* prime the accumulator */
     pt_t P; memcpy(P.X,tab[0].x,L_*8); memcpy(P.N,tab[0].n,L_*8);
     memcpy(P.Z,FE_ONE,L_*8); memcpy(P.L,FE_ONE,L_*8);

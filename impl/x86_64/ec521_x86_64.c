@@ -88,10 +88,11 @@ void pt_dbl(pt_t *o, const pt_t *P)
     FE_SQR(g, P->N);
     FE_MUL(v, P->X, g);
     FE_SQR(A, P->L);
-    fe_dbl(t1, v); fe_add(t1, t1, v);
+    fe_dbl(t2, v);                               /* 2v, used twice */
+    fe_add(t1, t2, v);
     fe_sub(D, A, t1);
     FE_SQR(E, D);
-    fe_dbl(t1, v); fe_sub(t2, A, t1);            /* X' */
+    fe_sub(t2, A, t2);                           /* X' = A - 2v */
     fe_sub(t1, P->L, D);
     fe_sub(t3, t1, g);
     fe_add(t1, t1, g);
@@ -124,7 +125,7 @@ void pt_madd(pt_t *o, const pt_t *R, const aff_t *T)
     /* No case distinction is needed here; see the header comment. The
      * counter is only a watchdog: if it ever fires, one of the
      * preconditions does not hold. */
-    if (fe_is_zero_(h)) { pt_exceptions++; }
+    pt_exceptions += fe_is_zero_(h);
 
     fe_dbl(t1, h); FE_SQR(I, t1);
     FE_MUL(J, h, I);
@@ -181,11 +182,21 @@ static void jac_add(jac_t *o, const jac_t *P, const jac_t *Q)
     memcpy(o->X,t1,sizeof t1);
 }
 
-/* Table 1P, 3P, ..., 15P in affine form; one single inversion for all of
- * them (Montgomery's trick). This inversion is about 925 multiplications
- * and dominates the table build; the tree method over a common
- * denominator would remove it. */
-void pt_table(aff_t *tab, const uint64_t *px, const uint64_t *py)
+/* Table 1P, 3P, ..., 15P with ONE common denominator Zc and no inversion.
+ *
+ * Each point (X_i : Y_i : Z_i) is scaled by c_i = prod_{j != i} Z_j, so that
+ * (X_i c_i^2 : Y_i c_i^3 : Zc) with Zc = prod_j Z_j. Read with Zc as the
+ * unit, the pairs (X_i c_i^2, Y_i c_i^3) are AFFINE points on the isomorphic
+ * curve E': y^2 = x^3 + a Zc^4 x + b Zc^6, image of E under
+ * (x, y) -> (Zc^2 x, Zc^3 y). The whole chain runs on E'. The formulas never
+ * use b, and a only enters through the initial L, so a' = a Zc^4 is all that
+ * changes. At the end the result (X : N : Z) on E' is (X : N : Z Zc) on E,
+ * and a single inversion of 2 Z Zc gives the affine result on E.
+ *
+ * Cost: 3 (TABN-1) multiplications for the cofactors, 1S + 3M per point,
+ * instead of one inversion of about 780 M. */
+void pt_table(aff_t *tab, uint64_t *zc, uint64_t *a_iso,
+              const uint64_t *px, const uint64_t *py)
 {
     jac_t P, two, cur, pts[TABN];
     memcpy(P.X,px,L_*8); memcpy(P.Y,py,L_*8); memcpy(P.Z,FE_ONE,L_*8);
@@ -193,18 +204,41 @@ void pt_table(aff_t *tab, const uint64_t *px, const uint64_t *py)
     pts[0]=P; cur=P;
     for (int i=1;i<TABN;i++){ jac_add(&cur,&cur,&two); pts[i]=cur; }
 
-    uint64_t pre[TABN][L_], acc[L_], inv[L_], zi[L_], zi2[L_], zi3[L_], t[L_];
-    memcpy(acc,pts[0].Z,L_*8); memcpy(pre[0],acc,L_*8);
-    for (int i=1;i<TABN;i++){ FE_MUL(acc,acc,pts[i].Z); memcpy(pre[i],acc,L_*8); }
-    fe_inv(inv,acc);
-    for (int i=TABN-1;i>=0;i--){
-        if (i){ FE_MUL(zi,inv,pre[i-1]); FE_MUL(inv,inv,pts[i].Z); }
-        else  { memcpy(zi,inv,L_*8); }
-        FE_SQR(zi2,zi); FE_MUL(zi3,zi2,zi);
-        FE_MUL(tab[i].x,pts[i].X,zi2);
-        FE_MUL(t,pts[i].Y,zi3);
-        fe_dbl(tab[i].n,t);
+    /* prefix[i] = Z_0 ... Z_{i-1},  suffix[i] = Z_{i+1} ... Z_{TABN-1} */
+    uint64_t prefix[TABN][L_], suffix[TABN][L_], c[L_], c2[L_], c3[L_];
+    memcpy(prefix[0], FE_ONE, L_*8);
+    for (int i=1;i<TABN;i++) FE_MUL(prefix[i], prefix[i-1], pts[i-1].Z);
+    memcpy(suffix[TABN-1], FE_ONE, L_*8);
+    for (int i=TABN-2;i>=0;i--) FE_MUL(suffix[i], suffix[i+1], pts[i+1].Z);
+    FE_MUL(zc, prefix[TABN-1], pts[TABN-1].Z);
+
+    for (int i=0;i<TABN;i++){
+        FE_MUL(c, prefix[i], suffix[i]);
+        FE_SQR(c2, c); FE_MUL(c3, c2, c);
+        FE_MUL(tab[i].x, pts[i].X, c2);
+        FE_MUL(tab[i].n, pts[i].Y, c3);
+        fe_dbl(tab[i].n, tab[i].n);                /* n = 2y */
     }
+
+    /* a' = a Zc^4 */
+    uint64_t z2[L_], z4[L_];
+    FE_SQR(z2, zc); FE_SQR(z4, z2); FE_MUL(a_iso, FE_A, z4);
+}
+
+/* Constant-time selection of entry |d|/2 from the table, and negation when
+ * d < 0, both by masks: no data-dependent index, no branch. */
+static void tab_select(aff_t *out, const aff_t *tab, int d)
+{
+    const uint64_t neg  = (uint64_t)0 - (uint64_t)((unsigned)d >> 31);   /* ~0 if d < 0 */
+    const unsigned idx  = (unsigned)((d ^ (int)neg) - (int)neg) >> 1;   /* |d| >> 1 */
+    uint64_t x[L_], n[L_];
+    memset(x, 0, sizeof x); memset(n, 0, sizeof n);
+    for (unsigned i=0;i<TABN;i++){
+        const uint64_t m = (uint64_t)0 - (uint64_t)((i ^ idx) == 0);
+        for (int j=0;j<L_;j++){ x[j] |= tab[i].x[j] & m; n[j] |= tab[i].n[j] & m; }
+    }
+    uint64_t nn[L_]; fe_neg(nn, n);
+    for (int j=0;j<L_;j++){ out->x[j] = x[j]; out->n[j] = (n[j] & ~neg) | (nn[j] & neg); }
 }
 
 /* Regular signed-digit recoding (Joye/Tunstall): every digit odd, drawn
@@ -224,10 +258,14 @@ int recode(int8_t *digits, const uint64_t *k)
     for (int m = 0; m < DIGITS - 1; m++) {
         int dd = (int)(t[0] & mask) - (1 << WBITS);
         digits[m] = (int8_t)dd;
-        if (dd >= 0) { uint64_t b = (uint64_t)dd;
-            for (int j=0;j<L_ && b;j++){ uint64_t o=t[j]; t[j]-=b; b=(t[j]>o); } }
-        else { uint64_t c = (uint64_t)(-dd);
-            for (int j=0;j<L_ && c;j++){ uint64_t o=t[j]; t[j]+=c; c=(t[j]<o); } }
+        /* t -= dd, as a full-width subtraction of the sign-extended digit:
+         * no branch on the digit, same work for every value. */
+        { uint64_t sub = (uint64_t)(int64_t)dd, borrow = 0;
+          for (int j=0;j<L_;j++){
+              unsigned __int128 r = (unsigned __int128)t[j] - sub - borrow;
+              t[j] = (uint64_t)r; borrow = (uint64_t)(r >> 127);
+              sub = (uint64_t)0 - (uint64_t)((unsigned)dd >> 31);   /* sign extension for the upper limbs */
+          } }
         for (int j=0;j<L_-1;j++) t[j] = (t[j]>>WBITS) | (t[j+1]<<(64-WBITS));
         t[L_-1] >>= WBITS;
     }
@@ -239,7 +277,8 @@ void pt_mul(uint64_t *rx, uint64_t *ry, const uint64_t *k,
             const uint64_t *px, const uint64_t *py)
 {
     aff_t tab[TABN], sel;
-    pt_table(tab, px, py);
+    uint64_t zc[L_], a_iso[L_];
+    pt_table(tab, zc, a_iso, px, py);
 
     /* Make the scalar odd: K = k for odd k, otherwise K = n - k. */
     uint64_t kk[L_];
@@ -256,32 +295,30 @@ void pt_mul(uint64_t *rx, uint64_t *ry, const uint64_t *k,
     int8_t digits[DIGITS];
     int m = recode(digits, kk);
 
-    int d = digits[m-1], idx = (d>0?d:-d) >> 1;
-    memcpy(sel.x, tab[idx].x, L_*8);
-    if (d>0) memcpy(sel.n, tab[idx].n, L_*8); else fe_neg(sel.n, tab[idx].n);
-
+    /* Accumulator on E': affine start point, Z = 1, L = 3 X^2 + a'. */
     pt_t R;
+    tab_select(&sel, tab, digits[m-1]);
     memcpy(R.X, sel.x, L_*8);
     memcpy(R.N, sel.n, L_*8);
     memcpy(R.Z, FE_ONE, L_*8);
     { uint64_t t1[L_], t2[L_];
-      FE_SQR(t1,R.X); fe_dbl(t2,t1); fe_add(t2,t2,t1); fe_add(R.L,t2,FE_A); }
+      FE_SQR(t1,R.X); fe_dbl(t2,t1); fe_add(t2,t2,t1); fe_add(R.L,t2,a_iso); }
 
     for (int i=m-2;i>=0;i--){
         for (int j=0;j<WBITS;j++) pt_dbl(&R,&R);
-        d = digits[i]; idx = (d>0?d:-d) >> 1;
-        memcpy(sel.x, tab[idx].x, L_*8);
-        if (d>0) memcpy(sel.n, tab[idx].n, L_*8); else fe_neg(sel.n, tab[idx].n);
+        tab_select(&sel, tab, digits[i]);
         pt_madd(&R,&R,&sel);
     }
 
-    uint64_t zi[L_], zi2[L_], zi3[L_], two[L_], twoi[L_], t[L_];
-    fe_inv(zi,R.Z);
-    FE_SQR(zi2,zi); FE_MUL(zi3,zi2,zi);
-    FE_MUL(rx,R.X,zi2);
-    FE_MUL(t,R.N,zi3);
-    fe_add(two,FE_ONE,FE_ONE); fe_inv(twoi,two);
-    FE_MUL(ry,t,twoi);
-    { uint64_t neg[L_]; fe_neg(neg, ry);
-      for (int j=0;j<L_;j++) ry[j] = (ry[j] & ~even) | (neg[j] & even); }
+    /* Back to E and to affine with ONE inversion: Zt = Z Zc, w = 1/(2 Zt),
+     * then x = X (2w)^2 = 4 X w^2 and y = N / (2 Zt^3) = 4 N w^3. */
+    uint64_t zt[L_], w[L_], w2[L_], w3[L_], t[L_];
+    FE_MUL(zt, R.Z, zc);
+    fe_dbl(zt, zt);
+    fe_inv(w, zt);
+    FE_SQR(w2, w); FE_MUL(w3, w2, w);
+    FE_MUL(t, R.X, w2); fe_dbl(t, t); fe_dbl(rx, t);
+    FE_MUL(t, R.N, w3); fe_dbl(t, t); fe_dbl(t, t);
+    { uint64_t neg[L_]; fe_neg(neg, t);
+      for (int j=0;j<L_;j++) ry[j] = (t[j] & ~even) | (neg[j] & even); }
 }
