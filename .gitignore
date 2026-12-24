@@ -22,5 +22,6 @@ impl/*/selftest_curve
 impl/*/selftest_comb
 impl/*/bench_time
 impl/*/bench
+impl/*/bench_sig
 impl/arm32/m4/out/
 *.su
