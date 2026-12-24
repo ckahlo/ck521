@@ -37,6 +37,12 @@ int  fe_eq(const limb_t *, const limb_t *);
 int  fe_is_zero(const limb_t *);
 void pt_mul(limb_t *, limb_t *, const limb_t *, const limb_t *, const limb_t *);
 int  pt_validate(const limb_t *, const limb_t *);
+#ifdef CK521R1_COMB
+void pt_mul_fixed(limb_t *, limb_t *, const limb_t *);
+#define MUL_G(rx, ry, k) pt_mul_fixed((rx), (ry), (k))
+#else
+#define MUL_G(rx, ry, k) pt_mul((rx), (ry), (k), FE_GX, FE_GY)
+#endif
 
 static inline limb_t mask_nonzero(limb_t x)
 { return (limb_t)0 - (limb_t)((x | ((limb_t)0 - x)) >> (LB - 1)); }
@@ -176,7 +182,7 @@ int ecdsa_sign(limb_t *rr, limb_t *ss,
                const limb_t *e, const limb_t *d, const limb_t *k)
 {
     limb_t rx[L_], ry[L_];
-    pt_mul(rx, ry, k, FE_GX, FE_GY);
+    MUL_G(rx, ry, k);
     fe_from_mont(rr, rx);                 /* n > p, so mod n is a no-op */
     if (sc_is_zero(rr)) return 0;
 
@@ -212,7 +218,7 @@ int ecdsa_verify(const limb_t *e, const limb_t *rr, const limb_t *ss,
     fe_to_mont(ax, qx); fe_to_mont(ay, qy);
     pt_mul(bx, by, u2, ax, ay);                      /* [u2]Q */
     if (!sc_is_zero(u1)) {
-        pt_mul(ax, ay, u1, FE_GX, FE_GY);            /* [u1]G */
+        MUL_G(ax, ay, u1);                           /* [u1]G */
         if (!aff_add(bx, by, ax, ay, bx, by)) return 0;   /* sum is infinity */
     }
     fe_from_mont(w, bx);

@@ -52,6 +52,9 @@
 #include <string.h>
 #include <stdint.h>
 #include "ck521r1_params.h"
+#ifdef CK521R1_COMB
+#include "ck521r1_comb.h"
+#endif
 
 #define L_ FE_LIMBS
 #define LB LIMB_BITS
@@ -354,3 +357,79 @@ void pt_mul(limb_t *rx, limb_t *ry, const limb_t *k,
     fe_neg(w2, w);
     for (int j=0;j<L_;j++) ry[j] = (w[j] & ~even) | (w2[j] & even);
 }
+
+/* ---------------------------------------------------------------- */
+/* Fixed base: comb over precomputed multiples of G, following a layout   */
+/* the layout checker accepted on ck521r1 (ck521r1_comb.h, generated).    */
+/* Same recoding as pt_mul: K = k for odd k, n - k for even k, final      */
+/* masked negation. x = (K >> 1) | 2^(D-1) holds the sign of each digit.   */
+/* Every lookup is a masked scan over its table; no index depends on k.    */
+/* Precondition: 1 <= k <= n - 1.                                         */
+/* ---------------------------------------------------------------- */
+#ifdef CK521R1_COMB_H
+
+static inline limb_t comb_bit(const limb_t *x, int i)
+{ return (x[i / LB] >> (i % LB)) & 1; }
+
+/* out = entry idx of table tab (masked scan), negated where neg is all ones */
+static void comb_select(aff_t *out, int tab, unsigned idx, limb_t neg)
+{
+    limb_t x[L_], n[L_];
+    memset(x, 0, sizeof x); memset(n, 0, sizeof n);
+    for (unsigned e = COMB_OFFSET[tab]; e < COMB_OFFSET[tab + 1]; e++) {
+        const limb_t m = (limb_t)0 - (limb_t)(((e - COMB_OFFSET[tab]) ^ idx) == 0);
+        for (int j = 0; j < L_; j++) { x[j] |= COMB_TABLE[e].x[j] & m; n[j] |= COMB_TABLE[e].n[j] & m; }
+    }
+    limb_t nn[L_]; fe_neg(nn, n);
+    for (int j = 0; j < L_; j++) { out->x[j] = x[j]; out->n[j] = (n[j] & ~neg) | (nn[j] & neg); }
+}
+
+void pt_mul_fixed(limb_t *rx, limb_t *ry, const limb_t *k)
+{
+    /* K = k or n - k, then x = (K >> 1) | 2^(D-1) */
+    limb_t x[L_];
+    const limb_t even = (limb_t)0 - (limb_t)(((k[0] & 1) ^ 1));
+    { limb_t diff[L_], borrow = 0;
+      for (int j = 0; j < L_; j++) {
+          dlimb_t d = (dlimb_t)FE_ORDER[j] - k[j] - borrow;
+          diff[j] = (limb_t)d; borrow = (limb_t)(d >> (2*LB-1));
+      }
+      for (int j = 0; j < L_; j++) x[j] = (k[j] & ~even) | (diff[j] & even);
+      for (int j = 0; j < L_ - 1; j++) x[j] = (x[j] >> 1) | (x[j+1] << (LB - 1));
+      x[L_-1] >>= 1;
+      x[(COMB_DIGITS-1) / LB] |= (limb_t)1 << ((COMB_DIGITS-1) % LB);
+    }
+
+    pt_t R; aff_t sel;
+    for (int s = 0; s < COMB_LOOKUPS; s++) {
+        const comb_look_t *lk = &COMB_LOOK[s];
+        if (lk->dbl) {                              /* layout step, not data */
+            pt_dbl(&R, &R);                         /* -2R */
+            fe_neg(R.N, R.N);                       /* 2R: L is even in Y, unchanged */
+        }
+        const limb_t stop = lk->top < 0 ? 1 : comb_bit(x, lk->top);
+        unsigned idx = 0;
+        for (int j = 0; j < lk->nlow; j++)
+            idx |= (unsigned)((comb_bit(x, lk->low[j]) ^ stop ^ 1) & 1) << j;
+        comb_select(&sel, lk->tab, idx, (limb_t)0 - (limb_t)(stop ^ 1));
+        if (s == 0) {
+            memcpy(R.X, sel.x, BYTES); memcpy(R.N, sel.n, BYTES); memcpy(R.Z, FE_ONE, BYTES);
+            limb_t t1[L_], t2[L_];
+            FE_SQR(t1, R.X); fe_dbl(t2, t1); fe_add(t2, t2, t1); fe_add(R.L, t2, FE_A);
+        } else {
+            pt_madd(&R, &R, &sel);
+        }
+    }
+
+    /* to affine with one inversion of 2Z, as in pt_mul */
+    limb_t w[L_], w2[L_];
+    fe_dbl(w2, R.Z);
+    fe_inv(w, w2);
+    FE_SQR(w2, w);
+    FE_MUL(rx, R.X, w2); fe_dbl(rx, rx); fe_dbl(rx, rx);
+    FE_MUL(w2, w2, w);
+    FE_MUL(w, R.N, w2); fe_dbl(w, w); fe_dbl(w, w);
+    fe_neg(w2, w);
+    for (int j = 0; j < L_; j++) ry[j] = (w[j] & ~even) | (w2[j] & even);
+}
+#endif /* CK521R1_COMB_H */

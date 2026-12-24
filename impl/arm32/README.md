@@ -22,9 +22,17 @@ with it, and `make` runs the same KAT as x86_64.
 
 | | |
 |---|---|
-| code, `.text`, `-O2` | fp521 3902 B, ec521 4784 B, ecdsa521 3244 B: **11.9 kB** for field, curve, ECDSA, ECDH |
+| code, `.text`, `-O2` | fp521 3678 B, ec521 6452 B, ecdsa521 2788 B: **12.9 kB** for field, curve, ECDSA, ECDH, fixed-base comb |
+| tables, `.rodata` | **16.4 kB**: the comb table (105 entries, 14.3 kB) and its lookup sequence |
 | inner loop of `fe_mul_cios` | **12 x UMAAL** (plus one UMLAL and one MUL): the 32x32+32+32 step the C expresses is what the compiler emits; no assembly needed for that |
-| stack, deepest path | ECDSA sign **4.9 kB**, verify 4.9 kB, ECDH 4.7 kB |
+| stack, deepest path | ECDSA sign **2.3 kB** (through the comb), verify 4.9 kB, ECDH 4.7 kB |
+
+The comb is `chain_10x4` of `../common/README.md`, chosen for the smaller
+table: 13 tables of 4 teeth, 105 entries, 9 doublings and 130 mixed additions
+per [k]G. On the host it runs 2.6 x faster than the variable-base path; on the
+device the table lives in flash and `pt_mul_fixed` needs 840 bytes of stack
+where `pt_mul` needs 2096, which is why signing is the cheapest of the three
+operations here.
 
 Where the stack goes: `pt_mul` holds the window table (8 affine entries of
 2 x 17 words, 1088 bytes) for the whole chain, and `pt_table` builds it with

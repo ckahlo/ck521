@@ -231,9 +231,16 @@ shortcut above.
 ## Not covered here
 
 No hash function: `ecdsa_sign` takes e, not the message; the specification fixes
-SHA-512 and computing it is the caller's job. No key generation, no point
-encoding or decoding, no point validation on input -- `reference/fiat/ck521r1_ec.c`
-has the validating path. And no fixed-base comb: counted, a fixed base needs
-about 1800 multiplications against some 9100 for the variable base, so key
-generation and signing stand to gain roughly a factor of four from a comb that is
-not implemented here.
+SHA-512 and computing it is the caller's job. No key generation and no point
+encoding or decoding. Point validation is done on the public inputs of
+`ecdsa_verify` and `ecdh`.
+
+## Fixed base
+
+`[k]G` goes through the comb of `../common/README.md`, layout `chain_13x6`:
+7 tables of 6 teeth and one top point, 201 entries (28.9 kB), 12 doublings and
+91 mixed additions plus the lookups and one inversion. Measured on the same
+host against the variable-base path on G: **3.1 x** (258 us against 804 us in
+the cloud VM). The remaining gap to the counted 4.4 x is the masked scan over
+32 entries per lookup and the fixed cost of the inversion. `ecdsa_sign` and
+the `[u1]G` half of `ecdsa_verify` use it.

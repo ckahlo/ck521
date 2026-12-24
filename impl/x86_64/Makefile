@@ -11,6 +11,7 @@
 # See README.md.
 
 BITS = 64
+LAYOUT = chain_13x6
 CPU ?= 3
 RUN  = taskset -c $(CPU)
 include ../common/rules.mk

@@ -121,10 +121,80 @@ def pmul(p, A, k, P):
     return (Rx * zi * zi % p, Ry * zi * zi * zi % p)
 
 
+def parse_multiple(m):
+    """integer multiples only, as the chain layouts use (no denominators)"""
+    return int(m)
+
+
+def write_comb(path, outdir, W, L, p, A, Gx, Gy, n, lit, tom, head):
+    """ck521r1_comb.h: the tables of a chain layout in Montgomery affine form
+    (x, 2y), and the step list the code follows. Only layouts the layout
+    checker accepted on ck521r1 belong here; the file name records which."""
+    d = json.load(open(path))
+    assert d["recoding"]["kind"] == "odd", "only the odd recoding is implemented"
+    digits = d["recoding"]["digits"]
+    G = (Gx, Gy)
+    # multiples of G by repeated doubling, cached
+    cache = {}
+    def mul(m):
+        if m not in cache:
+            cache[m] = pmul(p, A, m % n, G) if m % n else None
+        return cache[m]
+    tables = []
+    for t in d["tables"]:
+        top = parse_multiple(t["top"]); low = [parse_multiple(x) for x in t["low"]]
+        ents = []
+        for i in range(1 << len(low)):
+            m = top + sum((l if (i >> j) & 1 else -l) for j, l in enumerate(low))
+            P = mul(m)
+            assert P is not None
+            ents.append(P)
+        tables.append(ents)
+    # steps: lookups in order, with a doubling flag before the column's first lookup
+    looks = []
+    pending_dbl = 0
+    for st in d["steps"]:
+        if st[0] == "dbl": pending_dbl = 1
+        elif st[0] == "look":
+            tab, top, low = st[1], st[2], st[3]
+            looks.append((pending_dbl, tab, -1 if top == "+" else int(top), [int(x) for x in low]))
+            pending_dbl = 0
+        elif st[0] == "add": pass
+        else: raise SystemExit("step kind %r not supported" % st[0])
+    maxlow = max(len(l) for _, _, _, l in looks)
+    name = os.path.splitext(os.path.basename(path))[0]
+    out = [head, "/* fixed-base comb, layout %s: %d tables, %d entries, %d lookups.\n" % (name, len(tables), sum(map(len, tables)), len(looks)),
+           " * Accepted by the layout checker of Anthropic crypto-notes note 000002 on\n * ck521r1 with no exceptional scalar (impl/common/layouts/%s.json). */\n" % name,
+           "#ifndef CK521R1_COMB_H\n#define CK521R1_COMB_H\n", '#include "ck521r1_params.h"\n\n',
+           "#define COMB_NAME \"%s\"\n#define COMB_DIGITS %d\n#define COMB_TABLES %d\n#define COMB_LOOKUPS %d\n#define COMB_MAXLOW %d\n\n"
+           % (name, digits, len(tables), len(looks), maxlow),
+           "typedef struct { fe_t x, n; } comb_pt_t;           /* affine, Montgomery form, n = 2y */\n",
+           "typedef struct { unsigned char dbl, tab, nlow; short top; short low[COMB_MAXLOW]; } comb_look_t;\n\n"]
+    offs = [0]
+    for ents in tables: offs.append(offs[-1] + len(ents))
+    out.append("static const unsigned short COMB_OFFSET[COMB_TABLES + 1] = {%s};\n\n" % ", ".join(map(str, offs)))
+    out.append("static const comb_pt_t COMB_TABLE[%d] = {\n" % offs[-1])
+    rows = []
+    for ents in tables:
+        for (x, y) in ents:
+            rows.append("  {%s,\n   %s}" % (lit(tom(x)), lit(tom(2 * y % p))))
+    out.append(",\n".join(rows)); out.append("\n};\n\n")
+    out.append("static const comb_look_t COMB_LOOK[COMB_LOOKUPS] = {\n")
+    rows = []
+    for dbl, tab, top, low in looks:
+        lw = low + [-1] * (maxlow - len(low))
+        rows.append("  {%d, %d, %d, %d, {%s}}" % (dbl, tab, len(low), top, ", ".join(map(str, lw))))
+    out.append(",\n".join(rows)); out.append("\n};\n\n#endif\n")
+    open(os.path.join(outdir, "ck521r1_comb.h"), "w").write("".join(out))
+    print("comb %s: %d tables, %d entries (%d bytes at %d-bit limbs), %d lookups" %
+          (name, len(tables), offs[-1], offs[-1] * 2 * L * (W // 8), W, len(looks)))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bits", type=int, choices=(32, 64), required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--comb", help="layout JSON accepted by the layout checker; writes ck521r1_comb.h")
     args = ap.parse_args()
     W = args.bits
     L = (521 + W - 1) // W            # 9 or 17
@@ -258,6 +328,9 @@ def main():
     out.append(",\n".join(rows))
     out.append("\n};\n\n#endif\n")
     open(os.path.join(args.out, "ck521r1_ptvectors.h"), "w").write("".join(out))
+
+    if args.comb:
+        write_comb(args.comb, args.out, W, L, p, A, Gx, Gy, n, lit, tom, head)
 
     print("%d-bit limbs: %d limbs, R = 2^%d, spare bits in the top limb: p %d, n %d"
           % (W, L, L * W, spare_p, spare_n))
