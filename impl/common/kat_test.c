@@ -16,35 +16,35 @@
 #include "ck521r1_params.h"
 #include "ck521r1_scalar.h"
 #define L_ FE_LIMBS
-void fe_to_mont(uint64_t*,const uint64_t*);
-void fe_from_mont(uint64_t*,const uint64_t*);
-void fe_mul_cios(uint64_t*,const uint64_t*,const uint64_t*);
-void fe_add(uint64_t*,const uint64_t*,const uint64_t*);
-int  fe_eq(const uint64_t*,const uint64_t*);
-void pt_mul(uint64_t*,uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
-int  ecdsa_sign(uint64_t*,uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
-int  ecdsa_verify(const uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
-int  ecdh(uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
+void fe_to_mont(limb_t*,const limb_t*);
+void fe_from_mont(limb_t*,const limb_t*);
+void fe_mul_cios(limb_t*,const limb_t*,const limb_t*);
+void fe_add(limb_t*,const limb_t*,const limb_t*);
+int  fe_eq(const limb_t*,const limb_t*);
+void pt_mul(limb_t*,limb_t*,const limb_t*,const limb_t*,const limb_t*);
+int  ecdsa_sign(limb_t*,limb_t*,const limb_t*,const limb_t*,const limb_t*);
+int  ecdsa_verify(const limb_t*,const limb_t*,const limb_t*,const limb_t*,const limb_t*);
+int  ecdh(limb_t*,const limb_t*,const limb_t*,const limb_t*);
 extern int pt_exceptions;
 
 static int fails = 0;
 static void t(const char *what, int ok)
 { printf("  %-52s %s\n", what, ok ? "pass" : "FAIL"); if (!ok) fails++; }
 
-static void mulG(uint64_t *x, uint64_t *y, const uint64_t *k)
+static void mulG(limb_t *x, limb_t *y, const limb_t *k)
 {
-    uint64_t gx[L_], gy[L_], rx[L_], ry[L_];
-    memcpy(gx, FE_GX, L_*8); memcpy(gy, FE_GY, L_*8);
+    limb_t gx[L_], gy[L_], rx[L_], ry[L_];
+    memcpy(gx, FE_GX, (L_*sizeof(limb_t))); memcpy(gy, FE_GY, (L_*sizeof(limb_t)));
     pt_mul(rx, ry, k, gx, gy);
     fe_from_mont(x, rx); fe_from_mont(y, ry);
 }
 
 int main(void)
 {
-    uint64_t x[L_], y[L_], rr[L_], ss[L_], s1[L_], s2[L_];
+    limb_t x[L_], y[L_], rr[L_], ss[L_], s1[L_], s2[L_];
 
     printf("=== Curve equation ===\n");
-    { uint64_t l[L_], r[L_], tt[L_];
+    { limb_t l[L_], r[L_], tt[L_];
       fe_mul_cios(l, FE_GY, FE_GY);
       fe_mul_cios(tt, FE_GX, FE_GX); fe_mul_cios(r, tt, FE_GX);
       fe_mul_cios(tt, FE_A, FE_GX); fe_add(r, r, tt); fe_add(r, r, FE_B);
@@ -65,17 +65,17 @@ int main(void)
       ecdsa_verify(KAT_E, KAT_R, KAT_S, KAT_QX, KAT_QY) == 1);
 
     printf("\n=== Negative cases: each one must be rejected ===\n");
-    { uint64_t m[L_];
-      memcpy(m, KAT_E, L_*8); m[0] ^= 1;
+    { limb_t m[L_];
+      memcpy(m, KAT_E, (L_*sizeof(limb_t))); m[0] ^= 1;
       t("altered message (one bit of e)",
         ecdsa_verify(m, KAT_R, KAT_S, KAT_QX, KAT_QY) == 0);
-      memcpy(m, KAT_R, L_*8); m[0] ^= 1;
+      memcpy(m, KAT_R, (L_*sizeof(limb_t))); m[0] ^= 1;
       t("altered r", ecdsa_verify(KAT_E, m, KAT_S, KAT_QX, KAT_QY) == 0);
-      memcpy(m, KAT_S, L_*8); m[0] ^= 1;
+      memcpy(m, KAT_S, (L_*sizeof(limb_t))); m[0] ^= 1;
       t("altered s", ecdsa_verify(KAT_E, KAT_R, m, KAT_QX, KAT_QY) == 0);
-      memcpy(m, KAT_QX, L_*8); m[0] ^= 1;
+      memcpy(m, KAT_QX, (L_*sizeof(limb_t))); m[0] ^= 1;
       t("wrong public point", ecdsa_verify(KAT_E, KAT_R, KAT_S, m, KAT_QY) == 0);
-      uint64_t z[L_]; memset(z, 0, sizeof z);
+      limb_t z[L_]; memset(z, 0, sizeof z);
       t("r = 0", ecdsa_verify(KAT_E, z, KAT_S, KAT_QX, KAT_QY) == 0);
       t("s = 0", ecdsa_verify(KAT_E, KAT_R, z, KAT_QX, KAT_QY) == 0);
       t("r = n", ecdsa_verify(KAT_E, SC_N, KAT_S, KAT_QX, KAT_QY) == 0);

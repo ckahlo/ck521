@@ -1,4 +1,5 @@
 /* ck521r1 -- curve arithmetic: tangent coordinates and scalar multiplication.
+ * Portable C, generic in the limb width (see ck521r1_params.h).
  *
  * SPDX-License-Identifier: Apache-2.0
  * Copyright 2026 Christian Kahlo / VX4.NET
@@ -49,33 +50,33 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <stdint.h>
 #include "ck521r1_params.h"
 
 #define L_ FE_LIMBS
+#define LB LIMB_BITS
+#define BYTES (L_ * sizeof(limb_t))
 #define WBITS 4
 #define TABN  (1 << (WBITS - 1))
 
-void fe_add(uint64_t *, const uint64_t *, const uint64_t *);
-void fe_sub(uint64_t *, const uint64_t *, const uint64_t *);
-void fe_mul_cios(uint64_t *, const uint64_t *, const uint64_t *);
-void fe_inv(uint64_t *, const uint64_t *);
+void fe_add(limb_t *, const limb_t *, const limb_t *);
+void fe_sub(limb_t *, const limb_t *, const limb_t *);
+void fe_mul_cios(limb_t *, const limb_t *, const limb_t *);
+void fe_inv(limb_t *, const limb_t *);
+int  fe_is_zero(const limb_t *);
+int  fe_eq(const limb_t *, const limb_t *);
 
 /* Measured on x86-64: S = M, so a dedicated squaring routine does not pay.
  * Square through the CIOS multiplication. */
 #define FE_MUL(r,a,b) fe_mul_cios((r),(a),(b))
 #define FE_SQR(r,a)   fe_mul_cios((r),(a),(a))
 
-static const uint64_t FE_ORDER[L_] = {
-  0x2f5741b55f35410fULL, 0x00cf649a6de1e27bULL, 0x90ebcf900baf86a7ULL,
-  0x9fbcfba6f875188fULL, 0x87abec58b968f179ULL, 0x126661bf39f1817dULL,
-  0x93802560ef38c4a5ULL, 0x0b67b58c9bdac314ULL, 0x00000000000001f3ULL };
+static void fe_dbl(limb_t *r, const limb_t *a){ fe_add(r,a,a); }
+static void fe_neg(limb_t *r, const limb_t *a)
+{ limb_t z[L_]; memset(z,0,sizeof z); fe_sub(r,z,a); }
 
-static void fe_dbl(uint64_t *r, const uint64_t *a){ fe_add(r,a,a); }
-static void fe_neg(uint64_t *r, const uint64_t *a)
-{ uint64_t z[L_]; memset(z,0,sizeof z); fe_sub(r,z,a); }
-
-typedef struct { uint64_t X[L_], N[L_], Z[L_], L[L_]; } pt_t;
-typedef struct { uint64_t x[L_], n[L_]; } aff_t;
+typedef struct { limb_t X[L_], N[L_], Z[L_], L[L_]; } pt_t;
+typedef struct { limb_t x[L_], n[L_]; } aff_t;
 
 void pt_dbl(pt_t *o, const pt_t *P);
 
@@ -84,7 +85,7 @@ void pt_dbl(pt_t *o, const pt_t *P);
  * the invariant L = 3X^2 + a Z^4 preserved). Returns -2P. */
 void pt_dbl(pt_t *o, const pt_t *P)
 {
-    uint64_t g[L_], v[L_], A[L_], D[L_], E[L_], t1[L_], t2[L_], t3[L_];
+    limb_t g[L_], v[L_], A[L_], D[L_], E[L_], t1[L_], t2[L_], t3[L_];
     FE_SQR(g, P->N);
     FE_MUL(v, P->X, g);
     FE_SQR(A, P->L);
@@ -110,14 +111,11 @@ void pt_dbl(pt_t *o, const pt_t *P)
  * or the digit layout was changed). No fallback, no run-time branch. */
 int pt_exceptions = 0;
 
-int fe_is_zero_(const uint64_t *a)
-{ uint64_t acc = 0; for (int i=0;i<L_;i++) acc |= a[i]; return acc == 0; }
-
 /* madd-tangent-10m3s: jacN (X,N,Z) plus affine (x,n) -> jacL, producing L'
  * along the way. Verified against the group law on 60 random pairs. */
 void pt_madd(pt_t *o, const pt_t *R, const aff_t *T)
 {
-    uint64_t zz[L_], h[L_], r[L_], I[L_], J[L_], V[L_], D[L_], t1[L_], t2[L_];
+    limb_t zz[L_], h[L_], r[L_], I[L_], J[L_], V[L_], D[L_], t1[L_], t2[L_];
     FE_SQR(zz, R->Z);
     FE_MUL(h, T->x, zz); fe_sub(h, h, R->X);
     FE_MUL(r, T->n, R->Z); FE_MUL(r, r, zz); fe_sub(r, r, R->N);
@@ -125,7 +123,7 @@ void pt_madd(pt_t *o, const pt_t *R, const aff_t *T)
     /* No case distinction is needed here; see the header comment. The
      * counter is only a watchdog: if it ever fires, one of the
      * preconditions does not hold. */
-    pt_exceptions += fe_is_zero_(h);
+    pt_exceptions += fe_is_zero(h);
 
     fe_dbl(t1, h); FE_SQR(I, t1);
     FE_MUL(J, h, I);
@@ -143,11 +141,11 @@ void pt_madd(pt_t *o, const pt_t *R, const aff_t *T)
 
 /* Plain Jacobian helpers, used only to build the table once. Simplicity
  * matters more than speed here. */
-typedef struct { uint64_t X[L_], Y[L_], Z[L_]; } jac_t;
+typedef struct { limb_t X[L_], Y[L_], Z[L_]; } jac_t;
 
 static void jac_dbl(jac_t *o, const jac_t *P)
 {
-    uint64_t XX[L_],YY[L_],YYYY[L_],ZZ[L_],S[L_],M[L_],T[L_],t1[L_],t2[L_];
+    limb_t XX[L_],YY[L_],YYYY[L_],ZZ[L_],S[L_],M[L_],T[L_],t1[L_],t2[L_];
     FE_SQR(XX,P->X); FE_SQR(YY,P->Y); FE_SQR(YYYY,YY); FE_SQR(ZZ,P->Z);
     fe_add(t1,P->X,YY); FE_SQR(t1,t1); fe_sub(t1,t1,XX); fe_sub(t1,t1,YYYY);
     fe_dbl(S,t1);
@@ -163,23 +161,23 @@ static void jac_dbl(jac_t *o, const jac_t *P)
 
 static void jac_add(jac_t *o, const jac_t *P, const jac_t *Q)
 {
-    uint64_t Z1Z1[L_],Z2Z2[L_],U1[L_],U2[L_],S1[L_],S2[L_];
-    uint64_t H[L_],I[L_],J[L_],r[L_],V[L_],t1[L_],t2[L_];
+    /* add-2007-bl with the temporaries reused: eight field elements. */
+    limb_t Z1Z1[L_], Z2Z2[L_], U1[L_], S1[L_], H[L_], r[L_], I[L_], V[L_];
     FE_SQR(Z1Z1,P->Z); FE_SQR(Z2Z2,Q->Z);
-    FE_MUL(U1,P->X,Z2Z2); FE_MUL(U2,Q->X,Z1Z1);
+    FE_MUL(U1,P->X,Z2Z2);
+    FE_MUL(H,Q->X,Z1Z1);  fe_sub(H,H,U1);                 /* H = U2 - U1 */
     FE_MUL(S1,P->Y,Q->Z); FE_MUL(S1,S1,Z2Z2);
-    FE_MUL(S2,Q->Y,P->Z); FE_MUL(S2,S2,Z1Z1);
-    fe_sub(H,U2,U1);
-    fe_dbl(t1,H); FE_SQR(I,t1); FE_MUL(J,H,I);
-    fe_sub(t1,S2,S1); fe_dbl(r,t1);
-    FE_MUL(V,U1,I);
-    FE_SQR(t1,r); fe_sub(t1,t1,J); fe_dbl(t2,V); fe_sub(t1,t1,t2);
-    fe_sub(t2,V,t1); FE_MUL(t2,r,t2);
-    FE_MUL(o->Y,S1,J); fe_dbl(o->Y,o->Y); fe_sub(o->Y,t2,o->Y);
-    fe_add(t2,P->Z,Q->Z); FE_SQR(t2,t2);
-    fe_sub(t2,t2,Z1Z1); fe_sub(t2,t2,Z2Z2);
-    FE_MUL(o->Z,t2,H);
-    memcpy(o->X,t1,sizeof t1);
+    FE_MUL(r,Q->Y,P->Z);  FE_MUL(r,r,Z1Z1);
+    fe_sub(r,r,S1); fe_dbl(r,r);                          /* r = 2 (S2 - S1) */
+    fe_dbl(I,H); FE_SQR(I,I);                             /* I = (2H)^2 */
+    FE_MUL(V,U1,I);                                       /* V = U1 I */
+    FE_MUL(I,H,I);                                        /* I := J = H I */
+    FE_SQR(U1,r); fe_sub(U1,U1,I); fe_sub(U1,U1,V); fe_sub(U1,U1,V);  /* X3 */
+    fe_sub(V,V,U1); FE_MUL(V,r,V);                        /* r (V - X3) */
+    FE_MUL(S1,S1,I); fe_dbl(S1,S1); fe_sub(o->Y,V,S1);    /* Y3 */
+    fe_add(r,P->Z,Q->Z); FE_SQR(r,r); fe_sub(r,r,Z1Z1); fe_sub(r,r,Z2Z2);
+    FE_MUL(o->Z,r,H);                                     /* Z3 */
+    memcpy(o->X,U1,BYTES);
 }
 
 /* Table 1P, 3P, ..., 15P with ONE common denominator Zc and no inversion.
@@ -195,49 +193,57 @@ static void jac_add(jac_t *o, const jac_t *P, const jac_t *Q)
  *
  * Cost: 3 (TABN-1) multiplications for the cofactors, 1S + 3M per point,
  * instead of one inversion of about 780 M. */
-void pt_table(aff_t *tab, uint64_t *zc, uint64_t *a_iso,
-              const uint64_t *px, const uint64_t *py)
+void pt_table(aff_t *tab, limb_t *zc, limb_t *a_iso,
+              const limb_t *px, const limb_t *py)
 {
-    jac_t P, two, cur, pts[TABN];
-    memcpy(P.X,px,L_*8); memcpy(P.Y,py,L_*8); memcpy(P.Z,FE_ONE,L_*8);
-    jac_dbl(&two,&P);
-    pts[0]=P; cur=P;
-    for (int i=1;i<TABN;i++){ jac_add(&cur,&cur,&two); pts[i]=cur; }
-
-    /* prefix[i] = Z_0 ... Z_{i-1},  suffix[i] = Z_{i+1} ... Z_{TABN-1} */
-    uint64_t prefix[TABN][L_], suffix[TABN][L_], c[L_], c2[L_], c3[L_];
-    memcpy(prefix[0], FE_ONE, L_*8);
-    for (int i=1;i<TABN;i++) FE_MUL(prefix[i], prefix[i-1], pts[i-1].Z);
-    memcpy(suffix[TABN-1], FE_ONE, L_*8);
-    for (int i=TABN-2;i>=0;i--) FE_MUL(suffix[i], suffix[i+1], pts[i+1].Z);
-    FE_MUL(zc, prefix[TABN-1], pts[TABN-1].Z);
-
+    /* The odd multiples are built in Jacobian form straight into the output
+     * table (X in .x, Y in .n) with their Z kept apart; the scaling then
+     * overwrites them in place. Keeps the stack at one jac_t plus TABN
+     * field elements instead of TABN jac_t. */
+    limb_t Z[TABN][L_];
+    jac_t cur, two;
+    memcpy(cur.X,px,BYTES); memcpy(cur.Y,py,BYTES); memcpy(cur.Z,FE_ONE,BYTES);
+    jac_dbl(&two,&cur);
     for (int i=0;i<TABN;i++){
-        FE_MUL(c, prefix[i], suffix[i]);
-        FE_SQR(c2, c); FE_MUL(c3, c2, c);
-        FE_MUL(tab[i].x, pts[i].X, c2);
-        FE_MUL(tab[i].n, pts[i].Y, c3);
+        if (i) jac_add(&cur,&cur,&two);
+        memcpy(tab[i].x, cur.X, BYTES); memcpy(tab[i].n, cur.Y, BYTES); memcpy(Z[i], cur.Z, BYTES);
+    }
+
+    /* c_i = prod_{j != i} Z_j = prefix[i] * suffix_i, the suffix as a running
+     * product from the top so that only the prefixes need an array. */
+    limb_t prefix[TABN][L_], suf[L_], c[L_], c2[L_];
+    memcpy(prefix[0], FE_ONE, BYTES);
+    for (int i=1;i<TABN;i++) FE_MUL(prefix[i], prefix[i-1], Z[i-1]);
+    FE_MUL(zc, prefix[TABN-1], Z[TABN-1]);
+
+    memcpy(suf, FE_ONE, BYTES);
+    for (int i=TABN-1;i>=0;i--){
+        FE_MUL(c, prefix[i], suf);                 /* cofactor of point i */
+        FE_SQR(c2, c);
+        FE_MUL(tab[i].x, tab[i].x, c2);            /* X c^2 */
+        FE_MUL(c2, c2, c);                         /* c^3 */
+        FE_MUL(tab[i].n, tab[i].n, c2);            /* Y c^3 */
         fe_dbl(tab[i].n, tab[i].n);                /* n = 2y */
+        FE_MUL(suf, suf, Z[i]);
     }
 
     /* a' = a Zc^4 */
-    uint64_t z2[L_], z4[L_];
-    FE_SQR(z2, zc); FE_SQR(z4, z2); FE_MUL(a_iso, FE_A, z4);
+    FE_SQR(c, zc); FE_SQR(c2, c); FE_MUL(a_iso, FE_A, c2);
 }
 
 /* Constant-time selection of entry |d|/2 from the table, and negation when
  * d < 0, both by masks: no data-dependent index, no branch. */
 static void tab_select(aff_t *out, const aff_t *tab, int d)
 {
-    const uint64_t neg  = (uint64_t)0 - (uint64_t)((unsigned)d >> 31);   /* ~0 if d < 0 */
+    const limb_t neg  = (limb_t)0 - (limb_t)((unsigned)d >> 31);   /* ~0 if d < 0 */
     const unsigned idx  = (unsigned)((d ^ (int)neg) - (int)neg) >> 1;   /* |d| >> 1 */
-    uint64_t x[L_], n[L_];
+    limb_t x[L_], n[L_];
     memset(x, 0, sizeof x); memset(n, 0, sizeof n);
     for (unsigned i=0;i<TABN;i++){
-        const uint64_t m = (uint64_t)0 - (uint64_t)((i ^ idx) == 0);
+        const limb_t m = (limb_t)0 - (limb_t)((i ^ idx) == 0);
         for (int j=0;j<L_;j++){ x[j] |= tab[i].x[j] & m; n[j] |= tab[i].n[j] & m; }
     }
-    uint64_t nn[L_]; fe_neg(nn, n);
+    limb_t nn[L_]; fe_neg(nn, n);
     for (int j=0;j<L_;j++){ out->x[j] = x[j]; out->n[j] = (n[j] & ~neg) | (nn[j] & neg); }
 }
 
@@ -250,44 +256,69 @@ static void tab_select(aff_t *out, const aff_t *tab, int d)
  * sum to zero. */
 #define DIGITS ((521 + WBITS) / WBITS)      /* 131 at w = 4 */
 
-int recode(int8_t *digits, const uint64_t *k)
+int recode(int8_t *digits, const limb_t *k)
 {
-    uint64_t t[L_];
-    memcpy(t, k, L_*8);
-    const uint64_t mask = (1u << (WBITS+1)) - 1;
+    limb_t t[L_];
+    memcpy(t, k, BYTES);
+    const limb_t mask = (1u << (WBITS+1)) - 1;
     for (int m = 0; m < DIGITS - 1; m++) {
         int dd = (int)(t[0] & mask) - (1 << WBITS);
         digits[m] = (int8_t)dd;
         /* t -= dd, as a full-width subtraction of the sign-extended digit:
          * no branch on the digit, same work for every value. */
-        { uint64_t sub = (uint64_t)(int64_t)dd, borrow = 0;
+        { limb_t sub = (limb_t)(long long)dd, borrow = 0;
           for (int j=0;j<L_;j++){
-              unsigned __int128 r = (unsigned __int128)t[j] - sub - borrow;
-              t[j] = (uint64_t)r; borrow = (uint64_t)(r >> 127);
-              sub = (uint64_t)0 - (uint64_t)((unsigned)dd >> 31);   /* sign extension for the upper limbs */
+              dlimb_t r = (dlimb_t)t[j] - sub - borrow;
+              t[j] = (limb_t)r; borrow = (limb_t)(r >> (2*LB-1));
+              sub = (limb_t)0 - (limb_t)((unsigned)dd >> 31);   /* sign extension for the upper limbs */
           } }
-        for (int j=0;j<L_-1;j++) t[j] = (t[j]>>WBITS) | (t[j+1]<<(64-WBITS));
+        for (int j=0;j<L_-1;j++) t[j] = (t[j]>>WBITS) | (t[j+1]<<(LB-WBITS));
         t[L_-1] >>= WBITS;
     }
     digits[DIGITS-1] = (int8_t)t[0];
     return DIGITS;
 }
 
-void pt_mul(uint64_t *rx, uint64_t *ry, const uint64_t *k,
-            const uint64_t *px, const uint64_t *py)
+/* 1 if (x, y) in ordinary form is a point on the curve with x, y < p.
+ * h = 1 for ck521r1, so there is no subgroup to check. Public inputs,
+ * early exits allowed. */
+int pt_validate(const limb_t *x, const limb_t *y)
+{
+    /* x, y < p */
+    for (int which = 0; which < 2; which++) {
+        const limb_t *v = which ? y : x;
+        int less = 0, done = 0;
+        for (int i = L_ - 1; i >= 0 && !done; i--) {
+            if (v[i] < FE_P[i]) { less = 1; done = 1; }
+            else if (v[i] > FE_P[i]) done = 1;
+        }
+        if (!less) return 0;
+    }
+    limb_t xm[L_], ym[L_], lhs[L_], rhs[L_], t[L_];
+    extern void fe_to_mont(limb_t *, const limb_t *);
+    fe_to_mont(xm, x); fe_to_mont(ym, y);
+    FE_SQR(lhs, ym);
+    FE_SQR(t, xm); FE_MUL(rhs, t, xm);          /* x^3 */
+    FE_MUL(t, FE_A, xm); fe_add(rhs, rhs, t);   /* + a x */
+    fe_add(rhs, rhs, FE_B);                     /* + b */
+    return fe_eq(lhs, rhs);
+}
+
+void pt_mul(limb_t *rx, limb_t *ry, const limb_t *k,
+            const limb_t *px, const limb_t *py)
 {
     aff_t tab[TABN], sel;
-    uint64_t zc[L_], a_iso[L_];
+    limb_t zc[L_], a_iso[L_];
     pt_table(tab, zc, a_iso, px, py);
 
     /* Make the scalar odd: K = k for odd k, otherwise K = n - k. */
-    uint64_t kk[L_];
-    const uint64_t even = (uint64_t)0 - (uint64_t)(((k[0] & 1) ^ 1)); /* ~0 if k is even */
-    { uint64_t diff[L_], borrow = 0;
+    limb_t kk[L_];
+    const limb_t even = (limb_t)0 - (limb_t)(((k[0] & 1) ^ 1)); /* ~0 if k is even */
+    { limb_t diff[L_], borrow = 0;
       for (int j=0;j<L_;j++){
-          unsigned __int128 d = (unsigned __int128)FE_ORDER[j] - k[j] - borrow;
-          diff[j] = (uint64_t)d;
-          borrow = (uint64_t)(d >> 127);
+          dlimb_t d = (dlimb_t)FE_ORDER[j] - k[j] - borrow;
+          diff[j] = (limb_t)d;
+          borrow = (limb_t)(d >> (2*LB-1));
       }
       for (int j=0;j<L_;j++) kk[j] = (k[j] & ~even) | (diff[j] & even);
     }
@@ -298,10 +329,10 @@ void pt_mul(uint64_t *rx, uint64_t *ry, const uint64_t *k,
     /* Accumulator on E': affine start point, Z = 1, L = 3 X^2 + a'. */
     pt_t R;
     tab_select(&sel, tab, digits[m-1]);
-    memcpy(R.X, sel.x, L_*8);
-    memcpy(R.N, sel.n, L_*8);
-    memcpy(R.Z, FE_ONE, L_*8);
-    { uint64_t t1[L_], t2[L_];
+    memcpy(R.X, sel.x, BYTES);
+    memcpy(R.N, sel.n, BYTES);
+    memcpy(R.Z, FE_ONE, BYTES);
+    { limb_t t1[L_], t2[L_];
       FE_SQR(t1,R.X); fe_dbl(t2,t1); fe_add(t2,t2,t1); fe_add(R.L,t2,a_iso); }
 
     for (int i=m-2;i>=0;i--){
@@ -312,13 +343,14 @@ void pt_mul(uint64_t *rx, uint64_t *ry, const uint64_t *k,
 
     /* Back to E and to affine with ONE inversion: Zt = Z Zc, w = 1/(2 Zt),
      * then x = X (2w)^2 = 4 X w^2 and y = N / (2 Zt^3) = 4 N w^3. */
-    uint64_t zt[L_], w[L_], w2[L_], w3[L_], t[L_];
-    FE_MUL(zt, R.Z, zc);
-    fe_dbl(zt, zt);
-    fe_inv(w, zt);
-    FE_SQR(w2, w); FE_MUL(w3, w2, w);
-    FE_MUL(t, R.X, w2); fe_dbl(t, t); fe_dbl(rx, t);
-    FE_MUL(t, R.N, w3); fe_dbl(t, t); fe_dbl(t, t);
-    { uint64_t neg[L_]; fe_neg(neg, t);
-      for (int j=0;j<L_;j++) ry[j] = (t[j] & ~even) | (neg[j] & even); }
+    limb_t w[L_], w2[L_];
+    FE_MUL(zc, R.Z, zc);                       /* Zt = Z Zc, reusing zc */
+    fe_dbl(zc, zc);
+    fe_inv(w, zc);
+    FE_SQR(w2, w);
+    FE_MUL(rx, R.X, w2); fe_dbl(rx, rx); fe_dbl(rx, rx);      /* 4 X w^2 */
+    FE_MUL(w2, w2, w);                                         /* w^3 */
+    FE_MUL(w, R.N, w2); fe_dbl(w, w); fe_dbl(w, w);            /* 4 N w^3 */
+    fe_neg(w2, w);
+    for (int j=0;j<L_;j++) ry[j] = (w[j] & ~even) | (w2[j] & even);
 }

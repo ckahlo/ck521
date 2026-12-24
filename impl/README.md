@@ -1,10 +1,14 @@
 # Platform sample implementations
 
-Optimised, platform-specific field/curve arithmetic for ck521r1. ARM64 and ARM32 carry a tested portable-C field implementation (verified on
-x86-64, reproducing Gy); x86_64 carries field, curve, scalar multiplication,
-ECDSA and ECDH, with its field cross-checked against the verified fiat-crypto
-code and its costs measured; Rust and ESP32 are still templates. Java Card is
-a full curve definition + applet with a build. The authoritative, correctness-first
+Platform builds of ck521r1. `common/` is one portable-C implementation of
+field, curve, scalar multiplication, ECDSA and ECDH, generic in the limb
+width, constant time at the source level and cross-checked against the
+verified fiat-crypto field at both widths. `x86_64/` and `arm32/` instantiate
+it with 64- and 32-bit limbs; `arm32/` also cross-builds for Cortex-M4 and
+reports code size, stack and the UMAAL inner loop. ARM64 still carries the
+older standalone field file (the 64-bit build of `common/` runs there as
+is); Rust and ESP32 are templates. Java Card is a full curve definition +
+applet with a build. The authoritative, correctness-first
 reference is in `../reference/` (portable C and Go, CIOS Montgomery); the field
 constants are in `../reference/fieldarith/ck521r1-montgomery.md`.
 
@@ -13,7 +17,7 @@ vectors in `../test-vectors/ck521r1-kat.json`.
 
 | Target | Limbs | Key primitive |
 |---|---|---|
-| arm32   | 17x32 | UMAAL |
+| arm32   | 17x32 | UMAAL (emitted from the portable C) |
 | arm64   | 9x64  | MUL/UMULH |
 | x86_64  | 9x64  | MULX + ADCX/ADOX (portable C baseline in place) |
 | rust    | 9x64  | u128 / intrinsics |

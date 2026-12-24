@@ -44,18 +44,15 @@ correction is a mask. The watchdog counter is incremented, not branched on.
 
 ## Files
 
+The sources live in `../common` (one portable-C implementation, generic in
+the limb width; see the README there). This directory holds the 64-bit
+instantiation:
+
 | File | Contents |
 |---|---|
-| `fp521_x86_64.c` | F_p arithmetic, 9 x 64-bit limbs, R = 2^576, CIOS Montgomery |
-| `ec521_x86_64.c` | curve arithmetic in tangent-slope coordinates, scalar multiplication |
-| `ecdsa521_x86_64.c` | scalar arithmetic mod n, ECDSA sign/verify, ECDH |
-| `ck521r1_params.h`, `ck521r1_scalar.h` | generated constants; do not edit |
-| `gen_constants.py` | regenerates both headers from `../../params/ck521r1.json` |
-| `kat_test.c` | checks against `../../test-vectors/ck521r1-kat.json` |
-| `xcheck_fiat.c` | differential test against `../../reference/fiat/ck521r1_64.c` |
-| `selftest_field.c`, `selftest_curve.c` | self-tests with cycle counts |
-| `bench.c` | breakdown of a scalar multiplication, in cycles (x86 only) |
-| `bench_time.c` | the same breakdown in wall-clock ns, any platform |
+| `ck521r1_params.h`, `ck521r1_scalar.h`, `ck521r1_tv.h`, `ck521r1_ptvectors.h` | generated for 9 x 64-bit limbs; `make constants` regenerates them |
+| `Makefile` | includes `../common/rules.mk`; adds `bench`, `flags`, `cpuinfo` |
+| `bench.c` | cycle-exact breakdown of a scalar multiplication via `rdtsc` (x86 only; the portable one is `../common/bench_time.c`) |
 
 ```
 make            build everything and run the self-tests
@@ -70,13 +67,9 @@ make constants  regenerate the headers
 `gen_constants.py` re-derives every Montgomery constant from the canonical
 parameters, checks that p and n are prime, that p = n = 3 (mod 4), that G is on
 the curve and that n*G = O, and re-derives the test-vector scalars by the rule in
-`spec/draft-kahlo-ck521-00.md` before comparing them against the published file.
-The headers are generated, never transcribed; their constants agree limb for limb
-with `../../reference/c/fp521_ref.c`.
-
-Despite the directory name the code is portable: the library files build and pass
-on aarch64 as well. Only the cycle counters in `selftest_*.c` and `bench.c` use
-`rdtsc` and are therefore x86-specific.
+`spec/draft-kahlo-ck521-00.md` before comparing them against the published
+file. The test vectors in `ck521r1_tv.h` and `ck521r1_ptvectors.h` are
+generated too, from a fixed seed. Nothing in the headers is transcribed.
 
 ## What is verified
 

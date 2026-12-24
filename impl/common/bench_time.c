@@ -10,20 +10,20 @@
 #define L_ FE_LIMBS
 #define WBITS 4
 #define TABN (1 << (WBITS-1))
-typedef struct { uint64_t X[L_], N[L_], Z[L_], L[L_]; } pt_t;
-typedef struct { uint64_t x[L_], n[L_]; } aff_t;
-void fe_to_mont(uint64_t*,const uint64_t*);
-void fe_add(uint64_t*,const uint64_t*,const uint64_t*);
-void fe_sub(uint64_t*,const uint64_t*,const uint64_t*);
-void fe_mul(uint64_t*,const uint64_t*,const uint64_t*);
-void fe_sqr(uint64_t*,const uint64_t*);
-void fe_mul_cios(uint64_t*,const uint64_t*,const uint64_t*);
-void fe_inv(uint64_t*,const uint64_t*);
+typedef struct { limb_t X[L_], N[L_], Z[L_], L[L_]; } pt_t;
+typedef struct { limb_t x[L_], n[L_]; } aff_t;
+void fe_to_mont(limb_t*,const limb_t*);
+void fe_add(limb_t*,const limb_t*,const limb_t*);
+void fe_sub(limb_t*,const limb_t*,const limb_t*);
+void fe_mul(limb_t*,const limb_t*,const limb_t*);
+void fe_sqr(limb_t*,const limb_t*);
+void fe_mul_cios(limb_t*,const limb_t*,const limb_t*);
+void fe_inv(limb_t*,const limb_t*);
 void pt_dbl(pt_t*,const pt_t*);
 void pt_madd(pt_t*,const pt_t*,const aff_t*);
-void pt_table(aff_t*,uint64_t*,uint64_t*,const uint64_t*,const uint64_t*);
-void pt_mul(uint64_t*,uint64_t*,const uint64_t*,const uint64_t*,const uint64_t*);
-int  recode(int8_t*,const uint64_t*);
+void pt_table(aff_t*,limb_t*,limb_t*,const limb_t*,const limb_t*);
+void pt_mul(limb_t*,limb_t*,const limb_t*,const limb_t*,const limb_t*);
+int  recode(int8_t*,const limb_t*);
 
 static double now_ns(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t);
     return t.tv_sec*1e9 + t.tv_nsec; }
@@ -35,7 +35,7 @@ static double now_ns(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t)
 
 int main(void)
 {
-    uint64_t a[L_], b[L_], r[L_], qx[L_], qy[L_];
+    limb_t a[L_], b[L_], r[L_], qx[L_], qy[L_];
     fe_to_mont(a, KAT[0].px); fe_to_mont(b, KAT[0].py);
 
     double t_add  = MIN_NS(400, 2000, fe_add(r,a,b));
@@ -58,18 +58,18 @@ int main(void)
     printf("  S/M = %.3f  (S = the cheaper of the two)\n\n", S/M);
 
     /* curve layer */
-    aff_t tab[TABN]; uint64_t zc_[L_], ai_[L_];
+    aff_t tab[TABN]; limb_t zc_[L_], ai_[L_];
     double t_tab = MIN_NS(200, 20, pt_table(tab,zc_,ai_,a,b));
     pt_mul(qx,qy,KAT[KAT_N-1].k,a,b);            /* prime the accumulator */
-    pt_t P; memcpy(P.X,tab[0].x,L_*8); memcpy(P.N,tab[0].n,L_*8);
-    memcpy(P.Z,FE_ONE,L_*8); memcpy(P.L,FE_ONE,L_*8);
+    pt_t P; memcpy(P.X,tab[0].x,(L_*sizeof(limb_t))); memcpy(P.N,tab[0].n,(L_*sizeof(limb_t)));
+    memcpy(P.Z,FE_ONE,(L_*sizeof(limb_t))); memcpy(P.L,FE_ONE,(L_*sizeof(limb_t)));
     pt_t Q; pt_dbl(&Q,&P);                        /* valid L from a real doubling */
     double t_dbl  = MIN_NS(300, 200, pt_dbl(&Q,&Q));
     double t_madd = MIN_NS(300, 200, pt_madd(&Q,&Q,&tab[0]));
     double t_mul  = MIN_NS(200,   5, pt_mul(qx,qy,KAT[KAT_N-1].k,a,b));
 
-    int8_t dg[200]; uint64_t odd[L_];
-    memcpy(odd,KAT[KAT_N-1].k,L_*8); odd[0]|=1;
+    int8_t dg[200]; limb_t odd[L_];
+    memcpy(odd,KAT[KAT_N-1].k,(L_*sizeof(limb_t))); odd[0]|=1;
     int m = recode(dg,odd);
 
     printf("Curve layer\n");

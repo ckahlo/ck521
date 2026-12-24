@@ -1,18 +1,54 @@
-# ck521r1 -- ARM32 / ARMv7 field arithmetic
+# ck521r1 -- ARM32 / ARMv7, 32-bit limbs
 
-`fp521_arm32.c` -- F_p arithmetic for ck521r1, 17 x 32-bit limbs, R = 2^544,
-Montgomery (schoolbook multiply + reduction). Portable C; the 32x32+acc inner
-step is exactly what ARMv7 `UMAAL` implements (one instruction, no carry
-handling). The modulus has 23 spare bits in the top limb (noCarry applies).
-Suited to 32-bit IoT MCUs (Cortex-A32/-R/-M with UMAAL).
+This directory builds `../common` with 17 x 32-bit limbs, R = 2^544. The
+sources are the same portable C as for x86-64; only the generated headers
+differ. `make` builds and tests on the host, `make m4` cross-compiles for a
+Cortex-M4 with clang and reports what an IoT port needs to know first.
 
-Build & self-test (host or target):
-```
-gcc -O2 -o fp521_arm32 fp521_arm32.c && ./fp521_arm32
-```
-Same checks as the ARM64 file, incl. reproduction of the base-point Gy. The
-32-bit Montgomery constants were cross-checked against
-`../../reference/fieldarith/ck521r1-montgomery.md` and verified here on x86-64.
+## What replaced the previous file
 
-Optional next step (not included, verify on target): the inner multiply as
-`UMAAL`-based assembly (umull/umaal), or a generated field.
+The earlier `fp521_arm32.c` was a 48-line field reference with a `main()`:
+every function `static`, so nothing to link against; not constant time --
+the comparison in `csub` exited early, `fsub` branched on the borrow, and the
+carry propagation in the reduction was a `while (c)` of data-dependent length;
+and it used the separated multiply with a 36-word temporary where CIOS needs
+18. It was never checked against `../../reference/fiat/ck521r1_32.c`, the
+verified 32-bit field in this repository. All of that is gone: the field here
+passes the differential test against that file (20000 random pairs and the
+edge cases, every result identical), the curve layer and ECDSA/ECDH come
+with it, and `make` runs the same KAT as x86_64.
+
+## Cortex-M4, measured on the cross build (`make m4`)
+
+| | |
+|---|---|
+| code, `.text`, `-O2` | fp521 3902 B, ec521 4784 B, ecdsa521 3244 B: **11.9 kB** for field, curve, ECDSA, ECDH |
+| inner loop of `fe_mul_cios` | **12 x UMAAL** (plus one UMLAL and one MUL): the 32x32+32+32 step the C expresses is what the compiler emits; no assembly needed for that |
+| stack, deepest path | ECDSA sign **4.9 kB**, verify 4.9 kB, ECDH 4.7 kB |
+
+Where the stack goes: `pt_mul` holds the window table (8 affine entries of
+2 x 17 words, 1088 bytes) for the whole chain, and `pt_table` builds it with
+one Jacobian point, the eight Z coordinates and eight prefix products. That
+was 7.7 kB before the build was restructured (suffix as a running product,
+odd multiples written straight into the output table, `jac_add` on eight
+temporaries instead of thirteen, scratch reused in `pt_mul` and `ecdsa_verify`).
+
+The table of eight entries is the floor for this design, not a choice: a
+smaller table means windows of 2 or 3 bits, and those are exactly the widths
+at which ck521r1 has an exceptional scalar (see the completeness argument in
+`../x86_64/README.md`). Going below about 4 kB therefore means a different
+scalar-multiplication method, not a smaller window.
+
+Not measured here: cycles on a real Cortex-M. The host run gives the shape --
+S/M = 1.006, inversion 782 M, a full [k]P at about 7100 M -- and the device
+will differ in the ratio of multiplication to addition, since UMAAL makes the
+multiply relatively cheaper than on x86. The `make bench-time` binary runs
+anywhere with a C library and `clock_gettime`.
+
+## Building for a device
+
+`make m4` compiles only; it uses the stubs in `m4/` in place of a libc so that
+no target toolchain beyond clang is needed. For a real build, compile the
+three sources of `../common` with your toolchain and `-I` pointing at this
+directory, and provide `memcpy` and `memset`. There are no other dependencies,
+no heap, no global state apart from the watchdog counter `pt_exceptions`.
