@@ -17,10 +17,10 @@ curl -fsSL -o .tools/gp.jar \
   echo "   (gp.jar optional - skipped)"
 
 echo ">> Java Card SDK mirror (JC 3.0.5u3)"
-if [ ! -e .jckit/jc305u3_kit ]; then
+# build.xml expects the kit at .jckit/sdks/jc305u3_kit.
+if [ ! -d .jckit/sdks/jc305u3_kit ]; then
   rm -rf .jckit/sdks
   git clone --depth 1 https://github.com/martinpaljak/oracle_javacard_sdks .jckit/sdks
-  ln -sfn sdks/jc305u3_kit .jckit/jc305u3_kit
 fi
 
 echo
