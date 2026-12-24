@@ -19,7 +19,7 @@ vectors in `../test-vectors/ck521r1-kat.json`.
 |---|---|---|
 | arm32   | 17x32 | UMAAL (emitted from the portable C) |
 | arm64   | 9x64  | MUL/UMULH |
-| x86_64  | 9x64  | MULX + ADCX/ADOX (portable C baseline in place) |
+| x86_64  | 9x64  | MULX + ADCX/ADOX (generated assembly, `fp521_mulx.S`; `MULX=0` for the portable C) |
 | rust    | 9x64  | u128 / intrinsics |
 | esp32   | 17x32 | Xtensa MAC / RV32 MULHU |
 | javacard| --    | explicit EC domain params on SE |

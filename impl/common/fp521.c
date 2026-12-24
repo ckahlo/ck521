@@ -216,6 +216,15 @@ void fe_sqr(limb_t *r, const limb_t *a)
 /* spare bits in the top limb of p (the no-carry shortcut).            */
 /* ---------------------------------------------------------------- */
 
+#ifdef CK521R1_MULX
+/* x86-64 with BMI2/ADX: the generated assembly in ../x86_64/fp521_mulx.S
+ * (MULX, ADCX/ADOX, fully unrolled, final subtraction included). */
+void ck521_fe_mul_mulx(limb_t *r, const limb_t *a, const limb_t *b);
+void fe_mul_cios(limb_t *r, const limb_t *a, const limb_t *b)
+{
+    ck521_fe_mul_mulx(r, a, b);
+}
+#else
 void fe_mul_cios(limb_t *r, const limb_t *a, const limb_t *b)
 {
     limb_t t[L + 1];
@@ -251,6 +260,7 @@ void fe_mul_cios(limb_t *r, const limb_t *a, const limb_t *b)
     limb_t borrow = fe_sub_raw(tmp, t, FE_P);
     fe_select(r, t, tmp, (borrow - 1) | mask_nonzero(t[L]));
 }
+#endif /* CK521R1_MULX */
 
 /* ---------------------------------------------------------------- */
 /* Conversion, comparison, inversion                                  */

@@ -16,6 +16,18 @@ CPU ?= 3
 RUN  = taskset -c $(CPU)
 include ../common/rules.mk
 
+# MULX=1: the field multiplication core from fp521_mulx.S (BMI2 + ADX,
+# Haswell/Broadwell and later, Zen). Default on; MULX=0 for the plain C.
+MULX ?= 1
+ifeq ($(MULX),1)
+CFLAGS += -DCK521R1_MULX
+FIELD += fp521_mulx.S
+HDRS += fp521_mulx.S
+endif
+
+fp521_mulx.S: gen_mulx.py ck521r1_params.h
+	python3 gen_mulx.py
+
 bench: bench_bin
 	@$(RUN) ./bench_bin 2>/dev/null || ./bench_bin
 
