@@ -149,7 +149,7 @@ void sc_inv(limb_t *r, const limb_t *a)
     sc_mul(r, r, SC_ONE);
 }
 
-static int sc_is_zero(const limb_t *a) { return fe_is_zero(a); }
+static int sc_is_zero(const limb_t *a) { limb_t d = 0; for (int i = 0; i < L_; i++) d |= a[i]; return d == 0; }
 
 /* ---------------------------------------------------------------- */
 /* Affine addition for PUBLIC inputs (signature verification). All     */

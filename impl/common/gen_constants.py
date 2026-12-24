@@ -243,7 +243,7 @@ def main():
     out.append("/* for the safegcd inversion: p in %d limbs of %d bits, and p^-1 mod 2^%d */\n" % (SL, SB, SB))
     out.append("#define SG_BITS %d\n#define SG_LIMBS %d\n#define SG_PINV 0x%0*x%s\n" % (SB, SL, hexw, pinv_sb, suffix))
     out.append("static const limb_t SG_P[SG_LIMBS] = {%s};\n\n" % ", ".join("0x%0*x%s" % (hexw, (p >> (i * SB)) & ((1 << SB) - 1), suffix) for i in range(SL)))
-    for nm, v in (("FE_P", p), ("FE_ONE", tom(1)), ("FE_R2", R * R % p),
+    for nm, v in (("FE_P", p), ("FE_4P", 4 * p), ("FE_32P", 32 * p), ("FE_ONE", tom(1)), ("FE_R2", R * R % p),
                   ("FE_A", tom(A)), ("FE_B", tom(B)),
                   ("FE_GX", tom(Gx)), ("FE_GY", tom(Gy)),
                   ("FE_ORDER", n)):

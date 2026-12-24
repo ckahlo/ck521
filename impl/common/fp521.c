@@ -44,6 +44,17 @@ static inline limb_t mask_nonzero(limb_t x)
 /* ---------------------------------------------------------------- */
 
 /* r = a - b; returns the borrow (1 when a < b). */
+/* Loops whose unrolling costs flash (3 kB for the safegcd on a Cortex-M4)
+ * for no measurable gain are marked NO_UNROLL. */
+#if defined(__clang__)
+#  define NO_UNROLL _Pragma("clang loop unroll(disable)")
+#elif defined(__GNUC__)
+#  define NO_UNROLL _Pragma("GCC unroll 1")
+#else
+#  define NO_UNROLL
+#endif
+#define SG_LOOP NO_UNROLL
+
 static limb_t fe_sub_raw(limb_t *r, const limb_t *a, const limb_t *b)
 {
     limb_t borrow = 0;
@@ -255,18 +266,83 @@ void fe_from_mont(limb_t *r, const limb_t *a)
     redc(r, t);
 }
 
+/* ---------------------------------------------------------------- */
+/* Lazy additions for the point formulas. A value is "lazy" when it is  */
+/* only known to be below 128 p (< 2^528); the spare bits of the limb    */
+/* representation hold that, and the Montgomery multiplication accepts  */
+/* lazy inputs (a b < 2^1056 << p R) and returns a canonical result     */
+/* below p. So between multiplications nothing is reduced: fe_add_lazy  */
+/* is one pass, fe_sub_lazy4/32 are a + 4p - b and a + 32p - b in one  */
+/* pass, and the formulas keep every lazy value below 128 p (bounds in  */
+/* comments of ec521.c). fe_reduce brings a lazy value back below p.    */
+/* ---------------------------------------------------------------- */
+
+void fe_add_lazy(limb_t *r, const limb_t *a, const limb_t *b)
+{
+    limb_t carry = 0;
+    for (int i = 0; i < L; i++) {
+        dlimb_t s = (dlimb_t)a[i] + b[i] + carry;
+        r[i] = (limb_t)s;
+        carry = (limb_t)(s >> LB);
+    }
+}
+
+/* r = a + c p - b in one pass, for b < c p; c = 4 or 32 */
+static inline void sub_lazy(limb_t *r, const limb_t *a, const limb_t *b, const limb_t *cp)
+{
+    limb_t carry = 0, borrow = 0;
+    for (int i = 0; i < L; i++) {
+        dlimb_t s = (dlimb_t)a[i] + cp[i] + carry;
+        carry = (limb_t)(s >> LB);
+        dlimb_t d = (dlimb_t)(limb_t)s - b[i] - borrow;
+        r[i] = (limb_t)d;
+        borrow = (limb_t)(d >> (2 * LB - 1));
+    }
+}
+void fe_sub_lazy4 (limb_t *r, const limb_t *a, const limb_t *b) { sub_lazy(r, a, b, FE_4P); }
+void fe_sub_lazy32(limb_t *r, const limb_t *a, const limb_t *b) { sub_lazy(r, a, b, FE_32P); }
+
+/* one round of r = a - (a >> 521) p; with p > 0.975 * 2^521 this takes
+ * a < 128 p to below 4.2 * 2^521, and a second round to below 1.1 * 2^521 */
+static __attribute__((noinline)) void reduce_round(limb_t *r, const limb_t *a)
+{
+    limb_t q = a[L - 1] >> (521 - (L - 1) * LB);
+    limb_t borrow = 0, carry = 0;
+    NO_UNROLL
+    for (int i = 0; i < L; i++) {
+        dlimb_t m = (dlimb_t)q * FE_P[i] + carry;
+        carry = (limb_t)(m >> LB);
+        dlimb_t d = (dlimb_t)a[i] - (limb_t)m - borrow;
+        r[i] = (limb_t)d;
+        borrow = (limb_t)(d >> (2 * LB - 1));
+    }
+}
+
+/* a lazy value (below 128 p) -> canonical [0, p) */
+void fe_reduce(limb_t *r, const limb_t *a)
+{
+    reduce_round(r, a);
+    reduce_round(r, r);
+    limb_t t[L];
+    limb_t borrow = fe_sub_raw(t, r, FE_P);
+    fe_select(r, r, t, borrow - 1);
+}
+
+/* Equality and zero tests accept lazy inputs. */
 int fe_eq(const limb_t *a, const limb_t *b)
 {
-    limb_t acc = 0;
-    for (int i = 0; i < L; i++) acc |= a[i] ^ b[i];
-    return acc == 0;
+    limb_t ra[L], rb[L], d = 0;
+    fe_reduce(ra, a); fe_reduce(rb, b);
+    for (int i = 0; i < L; i++) d |= ra[i] ^ rb[i];
+    return d == 0;
 }
 
 int fe_is_zero(const limb_t *a)
 {
-    limb_t acc = 0;
-    for (int i = 0; i < L; i++) acc |= a[i];
-    return acc == 0;
+    limb_t ra[L], d = 0;
+    fe_reduce(ra, a);
+    for (int i = 0; i < L; i++) d |= ra[i];
+    return d == 0;
 }
 
 /* Inversion as a^(p-2): square-and-multiply over the public exponent, 520
@@ -302,16 +378,6 @@ void fe_inv_fermat(limb_t *r, const limb_t *a)
 /* 521-bit modulus (Bernstein-Yang, Theorem 11.2); the Python model in  */
 /* the repository history needed at most 19 batches of 59.             */
 /* ---------------------------------------------------------------- */
-
-/* The loops below run SG_LIMBS (9 or 18) times; unrolled they cost 3 kB of
- * flash on a Cortex-M4 for no measurable gain, so unrolling is off here. */
-#if defined(__clang__)
-#  define SG_LOOP _Pragma("clang loop unroll(disable)")
-#elif defined(__GNUC__)
-#  define SG_LOOP _Pragma("GCC unroll 1")
-#else
-#  define SG_LOOP
-#endif
 
 #if LIMB_BITS == 64
 typedef int64_t slimb_t; typedef __int128 sdlimb_t;

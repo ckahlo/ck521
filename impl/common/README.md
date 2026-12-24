@@ -64,6 +64,6 @@ files in `layouts/` are the proof artefacts; the checker itself is in the note.
 
 The design decisions -- tangent-slope coordinates, completeness without a
 run-time branch, one inversion per scalar multiplication by Bernstein-Yang
-safegcd, S = M -- are written
+safegcd, lazy reduction between multiplications, S = M -- are written
 up in `../x86_64/README.md`, with the measurements. `../arm32/README.md` has
 the Cortex-M figures: code size, stack, and the UMAAL inner loop.

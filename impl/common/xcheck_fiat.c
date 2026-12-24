@@ -12,6 +12,10 @@
 
 void fe_add(limb_t*, const limb_t*, const limb_t*);
 void fe_sub(limb_t*, const limb_t*, const limb_t*);
+void fe_add_lazy(limb_t*, const limb_t*, const limb_t*);
+void fe_sub_lazy4(limb_t*, const limb_t*, const limb_t*);
+void fe_sub_lazy32(limb_t*, const limb_t*, const limb_t*);
+void fe_reduce(limb_t*, const limb_t*);
 void fe_mul(limb_t*, const limb_t*, const limb_t*);
 void fe_sqr(limb_t*, const limb_t*);
 void fe_mul_cios(limb_t*, const limb_t*, const limb_t*);
@@ -54,6 +58,24 @@ int main(void)
         fe_sqr(m, am);          fiat_ck521r1_square(f, fa);           cmp("sqr", m, f);
         fe_from_mont(m, am);    fiat_ck521r1_from_montgomery(f, fa);  cmp("from_montgomery", m, f);
     }
+    /* The lazy path: unreduced inputs up to 127 p into add, sub and the
+     * CIOS multiplication, every result reduced and compared with fiat on
+     * the reduced inputs. k p is added limb-wise with a carry. */
+    for (int i = 0; i < N; i++) {
+        limb_t a[L_], b[L_], la[L_], lb[L_], ra[L_], rb[L_], m[L_], f[L_];
+        rnd_fe(a); rnd_fe(b);
+        unsigned ka = (unsigned)rnd() % 128, kb = (unsigned)rnd() % 128;
+        limb_t c = 0;
+        for (int j = 0; j < L_; j++) { dlimb_t t = (dlimb_t)a[j] + (dlimb_t)ka * FE_P[j] + c; la[j] = (limb_t)t; c = (limb_t)(t >> LIMB_BITS); }
+        c = 0;
+        for (int j = 0; j < L_; j++) { dlimb_t t = (dlimb_t)b[j] + (dlimb_t)kb * FE_P[j] + c; lb[j] = (limb_t)t; c = (limb_t)(t >> LIMB_BITS); }
+        fe_reduce(ra, la); cmp("reduce", ra, a);
+        fe_reduce(rb, lb); cmp("reduce", rb, b);
+        fe_add_lazy(m, la, lb); fe_reduce(m, m); fiat_ck521r1_add(f, a, b); cmp("add_lazy", m, f);
+        if (kb < 4)  { fe_sub_lazy4(m, la, lb);  fe_reduce(m, m); fiat_ck521r1_sub(f, a, b); cmp("sub_lazy4", m, f); }
+        if (kb < 32) { fe_sub_lazy32(m, la, lb); fe_reduce(m, m); fiat_ck521r1_sub(f, a, b); cmp("sub_lazy32", m, f); }
+        fe_mul_cios(m, la, lb); fiat_ck521r1_mul(f, a, b); cmp("cios on lazy inputs", m, f);
+    }
     limb_t z[L_], one[L_], pm1[L_], pm2[L_];
     memset(z,0,BYTES); memset(one,0,BYTES); one[0]=1;
     memcpy(pm1, FE_P, BYTES); pm1[0]--; memcpy(pm2, FE_P, BYTES); pm2[0]-=2;
@@ -68,7 +90,7 @@ int main(void)
         fe_mul_cios(m, am, bm); fiat_ck521r1_mul(f, fa, fb); cmp("cios (edge)", m, f);
         fe_sqr(m, am);     fiat_ck521r1_square(f, fa);  cmp("sqr (edge)", m, f);
     }
-    printf("%d-bit limbs: %d random pairs and 16 edge-case pairs, 7 operations each: %s\n",
-           LIMB_BITS, N, bad ? "FAILED" : "every result identical to fiat-crypto");
+    printf("%d-bit limbs: %d random pairs and 16 edge-case pairs, 7 operations each, plus %d pairs of lazy inputs below 128 p: %s\n",
+           LIMB_BITS, N, N, bad ? "FAILED" : "every result identical to fiat-crypto");
     return bad != 0;
 }

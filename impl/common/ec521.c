@@ -68,6 +68,9 @@ void fe_mul_cios(limb_t *, const limb_t *, const limb_t *);
 void fe_inv(limb_t *, const limb_t *);
 int  fe_is_zero(const limb_t *);
 int  fe_eq(const limb_t *, const limb_t *);
+void fe_add_lazy(limb_t *, const limb_t *, const limb_t *);
+void fe_sub_lazy4(limb_t *, const limb_t *, const limb_t *);
+void fe_sub_lazy32(limb_t *, const limb_t *, const limb_t *);
 
 /* Measured on x86-64: S = M, so a dedicated squaring routine does not pay.
  * Square through the CIOS multiplication. */
@@ -75,6 +78,9 @@ int  fe_eq(const limb_t *, const limb_t *);
 #define FE_SQR(r,a)   fe_mul_cios((r),(a),(a))
 
 static void fe_dbl(limb_t *r, const limb_t *a){ fe_add(r,a,a); }
+static void fe_dbl_lazy(limb_t *r, const limb_t *a){ fe_add_lazy(r,a,a); }
+/* 32p - a for a lazy a below 32p */
+static void fe_neg_lazy(limb_t *r, const limb_t *a){ limb_t z[L_]; memset(z, 0, sizeof z); fe_sub_lazy32(r, z, a); }
 static void fe_neg(limb_t *r, const limb_t *a)
 { limb_t z[L_]; memset(z,0,sizeof z); fe_sub(r,z,a); }
 
@@ -88,25 +94,29 @@ void pt_dbl(pt_t *o, const pt_t *P);
  * the invariant L = 3X^2 + a Z^4 preserved). Returns -2P. */
 void pt_dbl(pt_t *o, const pt_t *P)
 {
+    /* Lazy arithmetic (see fp521.c): a multiplication returns a value below
+     * p whatever its inputs; the sums between are left unreduced. Bounds in
+     * multiples of p, for an input with X, N < 32, L < 5, Z arbitrary (what
+     * pt_madd and this function return): */
     limb_t g[L_], v[L_], A[L_], D[L_], E[L_], t1[L_], t2[L_], t3[L_];
-    FE_SQR(g, P->N);
-    FE_MUL(v, P->X, g);
-    FE_SQR(A, P->L);
-    fe_dbl(t2, v);                               /* 2v, used twice */
-    fe_add(t1, t2, v);
-    fe_sub(D, A, t1);
-    FE_SQR(E, D);
-    fe_sub(t2, A, t2);                           /* X' = A - 2v */
-    fe_sub(t1, P->L, D);
-    fe_sub(t3, t1, g);
-    fe_add(t1, t1, g);
-    FE_MUL(t1, t3, t1);
-    fe_add(t3, A, E); fe_sub(t3, t3, t1);        /* N' */
-    FE_MUL(t1, P->L, t3);
-    fe_add(o->L, E, t1);
-    FE_MUL(o->Z, P->N, P->Z);
-    memcpy(o->X, t2, sizeof t2);
-    memcpy(o->N, t3, sizeof t3);
+    FE_SQR(g, P->N);                              /* < 1 */
+    FE_MUL(v, P->X, g);                           /* < 1 */
+    FE_SQR(A, P->L);                              /* < 1 */
+    FE_MUL(o->Z, P->N, P->Z);                     /* < 1; before N is overwritten (o may be P) */
+    fe_dbl_lazy(t2, v);                           /* 2v < 2 */
+    fe_add_lazy(t1, t2, v);                       /* 3v < 3 */
+    fe_sub_lazy4(D, A, t1);                       /* D = A - 3v, < 5 */
+    FE_SQR(E, D);                                 /* < 1 */
+    fe_sub_lazy4(o->X, A, t2);                    /* X' = A - 2v, < 5 */
+    fe_add_lazy(t3, P->L, t1);                    /* L + 3v < 8 */
+    fe_sub_lazy4(t1, t3, A);                      /* L - D = L + 3v - A, < 12 */
+    fe_sub_lazy32(t3, t1, g);                     /* < 44 */
+    fe_add_lazy(t1, t1, g);                       /* < 13 */
+    FE_MUL(t1, t3, t1);                           /* < 1 */
+    fe_add_lazy(t3, A, E);                        /* < 2 */
+    fe_sub_lazy4(o->N, t3, t1);                   /* N' < 6 */
+    FE_MUL(t1, P->L, o->N);                       /* < 1 */
+    fe_add_lazy(o->L, E, t1);                     /* L' < 2 */
 }
 
 /* Watchdog. Must always remain zero: if it fires, a precondition is
@@ -118,27 +128,30 @@ int pt_exceptions = 0;
  * along the way. Verified against the group law on 60 random pairs. */
 void pt_madd(pt_t *o, const pt_t *R, const aff_t *T)
 {
+    /* Same convention; T is affine and canonical. Input bounds as for
+     * pt_dbl; returns X < 9, N < 10, L < 5, Z < 2. */
     limb_t zz[L_], h[L_], r[L_], I[L_], J[L_], V[L_], D[L_], t1[L_], t2[L_];
     FE_SQR(zz, R->Z);
-    FE_MUL(h, T->x, zz); fe_sub(h, h, R->X);
-    FE_MUL(r, T->n, R->Z); FE_MUL(r, r, zz); fe_sub(r, r, R->N);
+    FE_MUL(h, T->x, zz); fe_sub_lazy32(h, h, R->X);          /* < 33 */
+    FE_MUL(r, T->n, R->Z); FE_MUL(r, r, zz); fe_sub_lazy32(r, r, R->N); /* < 33 */
 
     /* No case distinction is needed here; see the header comment. The
      * counter is only a watchdog: if it ever fires, one of the
      * preconditions does not hold. */
     pt_exceptions += fe_is_zero(h);
 
-    fe_dbl(t1, h); FE_SQR(I, t1);
+    fe_dbl_lazy(t1, h); FE_SQR(I, t1);                        /* 2h < 66 */
     FE_MUL(J, h, I);
     FE_MUL(V, R->X, I);
-    FE_SQR(t1, r); fe_sub(t1, t1, J); fe_dbl(t2, V); fe_sub(t1, t1, t2);
-    fe_sub(D, V, t1);
+    FE_SQR(t1, r); fe_sub_lazy4(t1, t1, J);                   /* < 5 */
+    fe_dbl_lazy(t2, V); fe_sub_lazy4(t1, t1, t2);             /* X3 < 9 */
+    fe_sub_lazy32(D, V, t1);                                  /* < 33 */
     FE_MUL(t2, r, D);
     FE_MUL(o->N, R->N, J);
-    fe_sub(o->N, t2, o->N); fe_dbl(o->N, o->N);
-    fe_add(t2, D, J); FE_MUL(t2, D, t2);
-    FE_MUL(o->L, r, o->N); fe_sub(o->L, t2, o->L);
-    FE_MUL(o->Z, R->Z, h); fe_dbl(o->Z, o->Z);
+    fe_sub_lazy4(o->N, t2, o->N); fe_dbl_lazy(o->N, o->N);    /* N3 < 10 */
+    fe_add_lazy(t2, D, J); FE_MUL(t2, D, t2);                 /* D + J < 34 */
+    FE_MUL(o->L, r, o->N); fe_sub_lazy4(o->L, t2, o->L);      /* L3 < 5 */
+    FE_MUL(o->Z, R->Z, h); fe_dbl_lazy(o->Z, o->Z);           /* Z3 < 2 */
     memcpy(o->X, t1, sizeof t1);
 }
 
@@ -405,7 +418,7 @@ void pt_mul_fixed(limb_t *rx, limb_t *ry, const limb_t *k)
         const comb_look_t *lk = &COMB_LOOK[s];
         if (lk->dbl) {                              /* layout step, not data */
             pt_dbl(&R, &R);                         /* -2R */
-            fe_neg(R.N, R.N);                       /* 2R: L is even in Y, unchanged */
+            fe_neg_lazy(R.N, R.N);                  /* 2R: L is even in Y, unchanged; N < 6 -> < 32 */
         }
         const limb_t stop = lk->top < 0 ? 1 : comb_bit(x, lk->top);
         unsigned idx = 0;

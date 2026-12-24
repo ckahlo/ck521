@@ -240,12 +240,49 @@ cycles) and in the Apple M4 Linux VM:
 divsteps. Field multiplication is now 85 per cent of a `[k]P`, the inversion
 0.6, the table 3.0.
 
+## Lazy reduction in the two hot formulas
+
+A doubling cost 8.2 M where the formula counts 7, a mixed addition 14.4 for
+13: ten field additions and subtractions each, and each of those was three
+passes over the limbs (add, trial subtract, select). The 55 spare bits of the
+9 x 64 representation (23 in 17 x 32) make most of that unnecessary. The
+Montgomery multiplication returns a value below p whatever its inputs, as long
+as a b < p R, which holds up to 2^548 per operand; so between two
+multiplications nothing needs reducing. `pt_dbl` and `pt_madd` now use
+`fe_add_lazy` (one pass, no reduction), `fe_sub_lazy4` and `fe_sub_lazy32`
+(a + 4p - b and a + 32p - b in one pass, for b below 4p and 32p), and keep
+every intermediate below 128 p, with the bound in multiples of p written next
+to each line. The chain's accumulator is therefore unreduced throughout; the
+final conversion goes through multiplications and comes out canonical.
+`fe_eq` and `fe_is_zero` reduce their inputs first (`fe_reduce`: two rounds
+of subtracting (a >> 521) p, then one conditional subtraction, since p is
+above 0.975 * 2^521), so the watchdog test in `pt_madd` still works on a lazy
+h. The comb's negation after each doubling is 32p - N. The public `fe_add`
+and `fe_sub` stay canonical and are what the tests and the ECDSA layer use.
+The window table and the Jacobian formulas that build it stay on the
+canonical operations: 3 per cent of the total, not worth the bound tracking.
+
+`xcheck_fiat` now also feeds unreduced inputs up to 127 p into the lazy
+additions and into the CIOS multiplication, 20000 pairs, every reduced result
+identical to fiat-crypto on the reduced inputs.
+
+| | x86-64, 64-bit limbs | x86-64, 32-bit limbs |
+|---|---:|---:|
+| doubling | 8.2 -> **7.6 M** | |
+| mixed addition | 14.4 -> **13.9 M** | |
+| full [k]P | 712.8 -> 658.0 us, **-7.7 %** | 1800 -> 1713 us, -4.8 % |
+| ecdsa_sign | 179 -> 171 us, -5 % | 550 -> 541 us |
+| ecdsa_verify | 897 -> 822 us, -8 % | 2339 -> 2263 us, -3 % |
+| ecdh | 699 -> 644 us, -8 % | 1744 -> 1664 us, -5 % |
+
+The 32-bit build gains less because its additions were already cheaper
+relative to its multiplication. Field multiplication is now 92 per cent of a
+`[k]P`.
+
 In order of remaining gain: the hand-written `MULX` + `ADCX`/`ADOX` field
-multiplication, since 85 per cent of the time is now there; the field additions
-and copies around the formulas, which make a doubling cost 8.2 M instead of 7
-and over 520 doublings add up to about 8 per cent of the total (lazy reduction
-or fused add-sub would take most of that). The window width is not a lever:
-w = 6 measured within one per cent of w = 4.
+multiplication, since 92 per cent of the time is now there -- everything else
+is below the noise. The window width is not a lever: w = 6 measured within
+one per cent of w = 4.
 
 ## Two findings about building this field
 
