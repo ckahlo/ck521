@@ -37,6 +37,9 @@ selftest_comb: $(CURVE) $(COMMON)/selftest_comb.c $(HDRS) ck521r1_comb.h
 bench-time: bench_time
 	@./bench_time
 
+bench-sig: bench_sig
+	@./bench_sig
+
 kat_test: $(FULL) $(COMMON)/kat_test.c $(HDRS)
 	$(CC) $(CFLAGS) -o $@ $(FULL) $(COMMON)/kat_test.c
 
@@ -52,12 +55,15 @@ selftest_curve: $(CURVE) $(COMMON)/selftest_curve.c $(HDRS)
 bench_time: $(CURVE) $(COMMON)/bench_time.c $(HDRS)
 	$(CC) $(CFLAGS) -o $@ $(CURVE) $(COMMON)/bench_time.c
 
+bench_sig: $(FULL) $(COMMON)/bench_sig.c $(HDRS)
+	$(CC) $(CFLAGS) -o $@ $(FULL) $(COMMON)/bench_sig.c
+
 # LAYOUT: a layout JSON under $(COMMON)/layouts that the layout checker accepted
 # on ck521r1; empty means no comb (fixed base falls back to the variable-base path).
 constants:
 	python3 $(COMMON)/gen_constants.py --bits $(BITS) --out . $(if $(LAYOUT),--comb $(COMMON)/layouts/$(LAYOUT).json)
 
 clean::
-	rm -f kat_test xcheck_fiat selftest_field selftest_curve selftest_comb bench_time
+	rm -f kat_test xcheck_fiat selftest_field selftest_curve selftest_comb bench_time bench_sig
 
-.PHONY: all kat xcheck selftest bench-time constants clean
+.PHONY: all kat xcheck selftest bench-time bench-sig constants clean

@@ -60,6 +60,7 @@ make kat        only the check against the KAT file
 make xcheck     only the differential test against fiat-crypto
 make bench      where the time goes, in cycles (needs rdtsc)
 make bench-time the same in wall-clock ns, any platform
+make bench-sig  ecdsa_sign, ecdsa_verify and ecdh in wall-clock us
 make flags      compiler flags compared
 make constants  regenerate the headers
 ```
@@ -201,14 +202,50 @@ worse than on the i7, the difference being field additions and copying. Figures
 from `make bench-time`; the M4 host was a Linux VM, so treat them as the shape of
 the cost, not as a tuned result.
 
+## Inversion by Bernstein-Yang safegcd
+
+The one remaining inversion was 11 per cent of a `[k]P` as a^(p-2) (776 M) and
+all of the non-multiplication cost in `ecdsa_sign`, where it occurs twice (1/k
+mod n and the final conversion). `fe_inv` is now Bernstein-Yang's safegcd in
+the form libsecp256k1 uses: the half-delta (zeta) variant, batches of
+divsteps on the low limb collected in a 2x2 transition matrix, then applied
+to the full numbers in signed limbs of `LIMB_BITS - 2` bits; the Bezout
+coefficients are kept reduced modulo the modulus by the add-a-multiple trick
+with p^-1 mod 2^62 (2^30 on 32-bit). Constant time: the number of batches is
+fixed at the proven bound for a 521-bit modulus, 1202 divsteps (Theorem 11.2
+of the paper), rounded up to 21 batches of 59 on 64-bit and 41 batches of 30
+on 32-bit; a Python model of the exact arithmetic needed at most 19 batches
+of 59 over 1509 inputs. The same routine, `sg_inverse`, serves `sc_inv` with
+n and n^-1 mod 2^62. The code is generic over the limb width like the rest of
+`../common`; the reference exponentiation stays as `fe_inv_fermat` and
+`sc_inv_fermat` for the test.
+
+Checked against a^(p-2) on 20000 random inputs and 1, 2, p-1, p-2 at both
+widths, and a * a^-1 = 1 in every case; `sc_inv` likewise against a^(n-2) on
+5000 inputs. Measured on the same x86-64 host as the table above (M = 286
+cycles) and in the Apple M4 Linux VM:
+
+| | x86-64, 64-bit limbs | x86-64, 32-bit limbs |
+|---|---:|---:|
+| inversion, a^(p-2) | 713 M | 732 M |
+| inversion, safegcd | **33 M** | **20 M** |
+| full [k]P, before -> after | 2057222 -> 1882104 cycles, **-8.5 %** | |
+| ecdsa_sign (two inversions) | 340 -> 179 us, **-47 %** | 999 -> 550 us, -45 % |
+| ecdsa_verify (three) | 1234 -> 897 us, -27 % | 3285 -> 2339 us, -29 % |
+| ecdh (one) | 778 -> 699 us, -10 % | 1984 -> 1744 us, -12 % |
+
+(`make bench-sig`, same host, before and after on the same build flags.) The
+32-bit build gains more per inversion because its exponentiation ran on
+17-limb multiplications while the safegcd batches are the same 1230
+divsteps. Field multiplication is now 85 per cent of a `[k]P`, the inversion
+0.6, the table 3.0.
+
 In order of remaining gain: the hand-written `MULX` + `ADCX`/`ADOX` field
-multiplication, since 88 per cent of the time is now there; the field additions
+multiplication, since 85 per cent of the time is now there; the field additions
 and copies around the formulas, which make a doubling cost 8.2 M instead of 7
 and over 520 doublings add up to about 8 per cent of the total (lazy reduction
-or fused add-sub would take most of that); the one remaining inversion, 11 per
-cent -- the Bernstein-Yang `divstep` and `msat` are already present in
-`reference/fiat/ck521r1_64.c` and this code does not use them. The window width
-is not a lever: w = 6 measured within one per cent of w = 4.
+or fused add-sub would take most of that). The window width is not a lever:
+w = 6 measured within one per cent of w = 4.
 
 ## Two findings about building this field
 
@@ -242,5 +279,5 @@ encoding or decoding. Point validation is done on the public inputs of
 91 mixed additions plus the lookups and one inversion. Measured on the same
 host against the variable-base path on G: **3.1 x** (258 us against 804 us in
 the cloud VM). The remaining gap to the counted 4.4 x is the masked scan over
-32 entries per lookup and the fixed cost of the inversion. `ecdsa_sign` and
+32 entries per lookup (the inversion is no longer a fixed cost, see above). `ecdsa_sign` and
 the `[u1]G` half of `ecdsa_verify` use it.

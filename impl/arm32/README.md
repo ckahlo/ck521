@@ -22,10 +22,10 @@ with it, and `make` runs the same KAT as x86_64.
 
 | | |
 |---|---|
-| code, `.text`, `-O2` | fp521 3678 B, ec521 6452 B, ecdsa521 2788 B: **12.9 kB** for field, curve, ECDSA, ECDH, fixed-base comb |
+| code, `.text`, `-O2` | fp521 5002 B, ec521 6452 B, ecdsa521 3060 B: **14.5 kB** for field, curve, ECDSA, ECDH, fixed-base comb; of that the safegcd inversion 1.2 kB (with its limb loops not unrolled -- unrolled it was 3.0 kB) and the two reference exponentiations 0.5 kB, which a linker with `--gc-sections` drops |
 | tables, `.rodata` | **16.4 kB**: the comb table (105 entries, 14.3 kB) and its lookup sequence |
 | inner loop of `fe_mul_cios` | **12 x UMAAL** (plus one UMLAL and one MUL): the 32x32+32+32 step the C expresses is what the compiler emits; no assembly needed for that |
-| stack, deepest path | ECDSA sign **2.3 kB** (through the comb), verify 4.9 kB, ECDH 4.7 kB |
+| stack, deepest path | ECDSA sign **2.3 kB** (through the comb), verify 4.9 kB, ECDH 4.7 kB; the inversion path `fe_inv` + `sg_inverse` is 0.6 kB, below the table-building path in every operation |
 
 The comb is `chain_10x4` of `../common/README.md`, chosen for the smaller
 table: 13 tables of 4 teeth, 105 entries, 9 doublings and 130 mixed additions
@@ -48,7 +48,8 @@ at which ck521r1 has an exceptional scalar (see the completeness argument in
 scalar-multiplication method, not a smaller window.
 
 Not measured here: cycles on a real Cortex-M. The host run gives the shape --
-S/M = 1.006, inversion 782 M, a full [k]P at about 7100 M -- and the device
+S/M = 1.006, inversion 20 M by safegcd (was 782 M as a^(p-2); see
+`../x86_64/README.md`), a full [k]P at about 6360 M -- and the device
 will differ in the ratio of multiplication to addition, since UMAAL makes the
 multiply relatively cheaper than on x86. The `make bench-time` binary runs
 anywhere with a C library and `clock_gettime`.

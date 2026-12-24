@@ -118,8 +118,10 @@ void sc_from_mont(limb_t *r, const limb_t *a)
     sc_mul(r, a, one);
 }
 
-/* Inverse modulo n as a^(n-2); n is prime; the exponent is public. */
-void sc_inv(limb_t *r, const limb_t *a)
+/* Inverse modulo n by the same safegcd as the field (fp521.c), for a in
+ * Montgomery form mod n. The old a^(n-2) chain stays for the self-test. */
+void sg_inverse(limb_t *, const limb_t *, const limb_t *, limb_t);
+void sc_inv_fermat(limb_t *r, const limb_t *a)
 {
     limb_t e[L_], two[L_];
     memset(two, 0, sizeof two); two[0] = 2;
@@ -136,6 +138,15 @@ void sc_inv(limb_t *r, const limb_t *a)
         }
     }
     memcpy(r, acc, BYTES);
+}
+
+void sc_inv(limb_t *r, const limb_t *a)
+{
+    limb_t plain[L_], inv[L_];
+    sc_from_mont(plain, a);
+    sg_inverse(inv, plain, SG_N, SG_NINV);        /* x^-1 = a^-1 R */
+    sc_mul(r, inv, SC_R2);
+    sc_mul(r, r, SC_ONE);
 }
 
 static int sc_is_zero(const limb_t *a) { return fe_is_zero(a); }

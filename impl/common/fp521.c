@@ -269,11 +269,11 @@ int fe_is_zero(const limb_t *a)
     return acc == 0;
 }
 
-/* Inversion as a^(p-2), square-and-multiply over the public exponent p-2:
- * 520 squarings and about 250 multiplications, all through fe_mul_cios.
- * The branches below depend only on the public exponent. Since p = 3 mod 4 a
+/* Inversion as a^(p-2): square-and-multiply over the public exponent, 520
+ * squarings and about 250 multiplications through fe_mul_cios. Kept as the
+ * reference for fe_inv below and for the self-test. Since p = 3 mod 4 a
  * square root would be a^((p+1)/4), no Tonelli-Shanks. */
-void fe_inv(limb_t *r, const limb_t *a)
+void fe_inv_fermat(limb_t *r, const limb_t *a)
 {
     limb_t e[L], two[L];
     memset(two, 0, sizeof two); two[0] = 2;
@@ -290,4 +290,173 @@ void fe_inv(limb_t *r, const limb_t *a)
         }
     }
     memcpy(r, acc, L * sizeof(limb_t));
+}
+
+/* ---------------------------------------------------------------- */
+/* Inversion by Bernstein-Yang's safegcd, constant time, after the    */
+/* modinv of libsecp256k1 (half-delta variant). Values f, g, d, e live  */
+/* in signed limbs of SG_BITS = LIMB_BITS - 2 bits; each batch runs     */
+/* SG_BATCH divsteps on the low limb, collects them in a 2x2 matrix     */
+/* scaled by 2^SG_BITS, and applies the matrix to the full numbers.     */
+/* SG_ROUNDS batches exceed the proven bound of 1202 divsteps for a     */
+/* 521-bit modulus (Bernstein-Yang, Theorem 11.2); the Python model in  */
+/* the repository history needed at most 19 batches of 59.             */
+/* ---------------------------------------------------------------- */
+
+/* The loops below run SG_LIMBS (9 or 18) times; unrolled they cost 3 kB of
+ * flash on a Cortex-M4 for no measurable gain, so unrolling is off here. */
+#if defined(__clang__)
+#  define SG_LOOP _Pragma("clang loop unroll(disable)")
+#elif defined(__GNUC__)
+#  define SG_LOOP _Pragma("GCC unroll 1")
+#else
+#  define SG_LOOP
+#endif
+
+#if LIMB_BITS == 64
+typedef int64_t slimb_t; typedef __int128 sdlimb_t;
+#  define SG_BATCH 59
+#  define SG_ROUNDS 21            /* 21 * 59 = 1239 >= 1202 */
+#else
+typedef int32_t slimb_t; typedef int64_t sdlimb_t;
+#  define SG_BATCH 30
+#  define SG_ROUNDS 41            /* 41 * 30 = 1230 >= 1202 */
+#endif
+#define SB SG_BITS
+#define SLN SG_LIMBS
+#define SMASK ((limb_t)(((limb_t)1 << SB) - 1))
+
+/* unsigned L limbs of LB bits -> SLN signed limbs of SB bits (non-negative input) */
+static void sg_from_fe(slimb_t *s, const limb_t *a)
+{
+    SG_LOOP
+    for (int i = 0; i < SLN; i++) {
+        int bit = i * SB, w = bit / LB, o = bit % LB;
+        limb_t v = a[w] >> o;
+        if (o && w + 1 < L) v |= a[w + 1] << (LB - o);
+        s[i] = (slimb_t)(v & SMASK);
+    }
+}
+
+/* SLN signed limbs, normalised to [0, p) with non-negative limbs -> L limbs */
+static void sg_to_fe(limb_t *a, const slimb_t *s)
+{
+    memset(a, 0, L * sizeof(limb_t));
+    SG_LOOP
+    for (int i = 0; i < SLN; i++) {
+        int bit = i * SB, w = bit / LB, o = bit % LB;
+        limb_t v = (limb_t)s[i];
+        if (w < L) a[w] |= v << o;
+        if (o && w + 1 < L) a[w + 1] |= v >> (LB - o);
+    }
+}
+
+/* SG_BATCH divsteps on the low limb; returns zeta and the matrix */
+static slimb_t sg_divsteps(slimb_t zeta, limb_t f0, limb_t g0, slimb_t t[4])
+{
+    limb_t u = (limb_t)1 << (SB - SG_BATCH), v = 0, q = 0, r = u;
+    limb_t f = f0, g = g0, c1, c2, x, y, z;
+    for (int i = 0; i < SG_BATCH; i++) {
+        c1 = (limb_t)(zeta >> (LB - 1));          /* all ones when zeta < 0 */
+        c2 = (limb_t)0 - (g & 1);                 /* all ones when g odd */
+        x = (f ^ c1) - c1; y = (u ^ c1) - c1; z = (v ^ c1) - c1;
+        g += x & c2; q += y & c2; r += z & c2;
+        c1 &= c2;
+        zeta = (slimb_t)(((limb_t)zeta ^ c1)) - 1;
+        f += g & c1; u += q & c1; v += r & c1;
+        g >>= 1; u <<= 1; v <<= 1;
+    }
+    t[0] = (slimb_t)u; t[1] = (slimb_t)v; t[2] = (slimb_t)q; t[3] = (slimb_t)r;
+    return zeta;
+}
+
+/* [f, g] = t * [f, g] / 2^SB */
+static void sg_update_fg(slimb_t *f, slimb_t *g, const slimb_t t[4])
+{
+    const slimb_t u = t[0], v = t[1], q = t[2], r = t[3];
+    sdlimb_t cf = (sdlimb_t)u * f[0] + (sdlimb_t)v * g[0];
+    sdlimb_t cg = (sdlimb_t)q * f[0] + (sdlimb_t)r * g[0];
+    cf >>= SB; cg >>= SB;                         /* low SB bits are zero by construction */
+    SG_LOOP
+    for (int i = 1; i < SLN; i++) {
+        cf += (sdlimb_t)u * f[i] + (sdlimb_t)v * g[i];
+        cg += (sdlimb_t)q * f[i] + (sdlimb_t)r * g[i];
+        f[i - 1] = (slimb_t)((limb_t)cf & SMASK); cf >>= SB;
+        g[i - 1] = (slimb_t)((limb_t)cg & SMASK); cg >>= SB;
+    }
+    f[SLN - 1] = (slimb_t)cf;
+    g[SLN - 1] = (slimb_t)cg;
+}
+
+/* [d, e] = t * [d, e] / 2^SB  (mod p), d, e kept in (-2p, p) */
+static void sg_update_de(slimb_t *d, slimb_t *e, const slimb_t t[4], const limb_t *mod, limb_t minv)
+{
+    const slimb_t u = t[0], v = t[1], q = t[2], r = t[3];
+    const slimb_t sd = d[SLN - 1] >> (LB - 1), se = e[SLN - 1] >> (LB - 1);
+    slimb_t md = (u & sd) + (v & se);
+    slimb_t me = (q & sd) + (r & se);
+    sdlimb_t cd = (sdlimb_t)u * d[0] + (sdlimb_t)v * e[0];
+    sdlimb_t ce = (sdlimb_t)q * d[0] + (sdlimb_t)r * e[0];
+    md -= (slimb_t)((minv * (limb_t)cd + (limb_t)md) & SMASK);
+    me -= (slimb_t)((minv * (limb_t)ce + (limb_t)me) & SMASK);
+    cd += (sdlimb_t)(slimb_t)mod[0] * md;
+    ce += (sdlimb_t)(slimb_t)mod[0] * me;
+    cd >>= SB; ce >>= SB;
+    SG_LOOP
+    for (int i = 1; i < SLN; i++) {
+        cd += (sdlimb_t)u * d[i] + (sdlimb_t)v * e[i] + (sdlimb_t)(slimb_t)mod[i] * md;
+        ce += (sdlimb_t)q * d[i] + (sdlimb_t)r * e[i] + (sdlimb_t)(slimb_t)mod[i] * me;
+        d[i - 1] = (slimb_t)((limb_t)cd & SMASK); cd >>= SB;
+        e[i - 1] = (slimb_t)((limb_t)ce & SMASK); ce >>= SB;
+    }
+    d[SLN - 1] = (slimb_t)cd;
+    e[SLN - 1] = (slimb_t)ce;
+}
+
+/* d in (-2p, p) -> [0, p), negated first where sign < 0; limbs non-negative */
+static void sg_normalize(slimb_t *d, slimb_t sign, const limb_t *mod)
+{
+    slimb_t cond_add = d[SLN - 1] >> (LB - 1);
+    SG_LOOP
+    for (int i = 0; i < SLN; i++) d[i] += (slimb_t)mod[i] & cond_add;
+    slimb_t cond_neg = sign >> (LB - 1);
+    SG_LOOP
+    for (int i = 0; i < SLN; i++) d[i] = (d[i] ^ cond_neg) - cond_neg;
+    SG_LOOP
+    for (int i = 0; i < SLN - 1; i++) { d[i + 1] += d[i] >> SB; d[i] &= (slimb_t)SMASK; }
+    cond_add = d[SLN - 1] >> (LB - 1);
+    SG_LOOP
+    for (int i = 0; i < SLN; i++) d[i] += (slimb_t)mod[i] & cond_add;
+    SG_LOOP
+    for (int i = 0; i < SLN - 1; i++) { d[i + 1] += d[i] >> SB; d[i] &= (slimb_t)SMASK; }
+}
+
+/* out = x^-1 mod m for the plain integer x in [0, m), m odd (x = 0 gives 0);
+ * m in SG_LIMBS signed-size limbs, minv = m^-1 mod 2^SG_BITS. Shared by the
+ * field (m = p) and the scalar arithmetic (m = n). */
+void sg_inverse(limb_t *out, const limb_t *x, const limb_t *m, limb_t minv)
+{
+    slimb_t f[SLN], g[SLN], d[SLN], e[SLN], t[4], zeta = -1;
+    SG_LOOP
+    for (int i = 0; i < SLN; i++) { f[i] = (slimb_t)m[i]; d[i] = 0; e[i] = 0; }
+    e[0] = 1;
+    sg_from_fe(g, x);
+    SG_LOOP
+    for (int round = 0; round < SG_ROUNDS; round++) {
+        zeta = sg_divsteps(zeta, (limb_t)f[0], (limb_t)g[0], t);
+        sg_update_de(d, e, t, m, minv);
+        sg_update_fg(f, g, t);
+    }
+    sg_normalize(d, f[SLN - 1], m);              /* f = +-1 now; d = +-x^-1 */
+    sg_to_fe(out, d);
+}
+
+/* r = a^-1 in Montgomery form, for a in Montgomery form (a = 0 gives 0). */
+void fe_inv(limb_t *r, const limb_t *a)
+{
+    limb_t plain[L], inv[L];
+    fe_from_mont(plain, a);                       /* the integer x = a R^-1 */
+    sg_inverse(inv, plain, SG_P, SG_PINV);        /* x^-1 = a^-1 R */
+    fe_mul_cios(r, inv, FE_R2);                   /* (a^-1 R)(R^2)/R = a^-1 R^2 */
+    fe_mul_cios(r, r, FE_ONE);                    /* ... /R = a^-1 R */
 }

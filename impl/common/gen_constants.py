@@ -236,6 +236,13 @@ def main():
            "#define QINV_NEG 0x%0*x%s\n" % (hexw, qinv, suffix),
            "#define LIMB_C(x) x##%s\n\n" % suffix,
            "typedef %s limb_t;\ntypedef %s dlimb_t;\ntypedef limb_t fe_t[FE_LIMBS];\n\n" % (ctype, dtype)]
+    # signed-limb form of p for the safegcd inversion: SB = W - 2 bits per limb
+    SB = W - 2
+    SL = (523 + SB - 1) // SB
+    pinv_sb = pow(p, -1, 1 << SB)
+    out.append("/* for the safegcd inversion: p in %d limbs of %d bits, and p^-1 mod 2^%d */\n" % (SL, SB, SB))
+    out.append("#define SG_BITS %d\n#define SG_LIMBS %d\n#define SG_PINV 0x%0*x%s\n" % (SB, SL, hexw, pinv_sb, suffix))
+    out.append("static const limb_t SG_P[SG_LIMBS] = {%s};\n\n" % ", ".join("0x%0*x%s" % (hexw, (p >> (i * SB)) & ((1 << SB) - 1), suffix) for i in range(SL)))
     for nm, v in (("FE_P", p), ("FE_ONE", tom(1)), ("FE_R2", R * R % p),
                   ("FE_A", tom(A)), ("FE_B", tom(B)),
                   ("FE_GX", tom(Gx)), ("FE_GY", tom(Gy)),
@@ -278,7 +285,9 @@ def main():
     out = [head, "#ifndef CK521R1_SCALAR_H\n#define CK521R1_SCALAR_H\n",
            '#include "ck521r1_params.h"\n\n',
            "/* n > p, so an x-coordinate is always smaller than n. */\n",
-           "#define SC_NINV 0x%0*x%s\n\n" % (hexw, ninv, suffix)]
+           "#define SC_NINV 0x%0*x%s\n" % (hexw, ninv, suffix),
+           "/* for the safegcd inversion mod n */\n#define SG_NINV 0x%0*x%s\n" % (hexw, pow(n, -1, 1 << SB), suffix),
+           "static const limb_t SG_N[SG_LIMBS] = {%s};\n\n" % ", ".join("0x%0*x%s" % (hexw, (n >> (i * SB)) & ((1 << SB) - 1), suffix) for i in range(SL))]
     for nm, v in (("SC_N", n), ("SC_R2", R * R % n), ("SC_ONE", R % n),
                   ("KAT_D", d), ("KAT_K", k), ("KAT_E", e),
                   ("KAT_QX", Q[0]), ("KAT_QY", Q[1]), ("KAT_R", r), ("KAT_S", s),

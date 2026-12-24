@@ -14,3 +14,13 @@ tools/cm/cm_cert.json
 tools/cm/cm_ecm.jsonl
 tools/cm/__pycache__/
 /build/
+# build outputs of impl/x86_64 and impl/arm32
+impl/*/kat_test
+impl/*/xcheck_fiat
+impl/*/selftest_field
+impl/*/selftest_curve
+impl/*/selftest_comb
+impl/*/bench_time
+impl/*/bench
+impl/arm32/m4/out/
+*.su
