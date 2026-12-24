@@ -17,8 +17,9 @@ RUN  = taskset -c $(CPU)
 include ../common/rules.mk
 
 # MULX=1: the field multiplication core from fp521_mulx.S (BMI2 + ADX,
-# Haswell/Broadwell and later, Zen). Default on; MULX=0 for the plain C.
-MULX ?= 1
+# Broadwell and later, Zen). Default on when the host is x86-64, so that the
+# 64-bit build still runs as portable C elsewhere; MULX=0 for the plain C.
+MULX ?= $(if $(filter x86_64 amd64,$(shell uname -m)),1,0)
 ifeq ($(MULX),1)
 CFLAGS += -DCK521R1_MULX
 FIELD += fp521_mulx.S
