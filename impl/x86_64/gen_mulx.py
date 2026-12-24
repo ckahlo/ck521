@@ -86,6 +86,153 @@ for i in range(L):
     e(f"    mov [rax + {8*i}], {t[i]}")
 for r in ("r15", "r14", "r13", "r12", "rbp", "rbx"): e(f"    pop {r}")
 e("    ret")
+
+# ---------------------------------------------------------------------------
+# Squaring: ck521_fe_sqr_mulx(r, a). The 18-limb product a^2 is built row by
+# row with 45 MULX for the off-diagonal terms, each limb doubled and given its
+# diagonal term when it leaves the ten-register window, and stored on the
+# stack; then nine Montgomery reduction steps run over the stored product
+# with the same sliding window, and the conditional subtraction follows.
+# Window registers W[0..9]; rcx carries between window loads; rax/rbx are the
+# MULX temporaries, rdx the multiplier, rsi = a.
+W = ["r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "rbp", "rdi"]
+e(".globl ck521_fe_sqr_mulx")
+e(".globl _ck521_fe_sqr_mulx")
+e(".p2align 4")
+e("ck521_fe_sqr_mulx:")
+e("_ck521_fe_sqr_mulx:")
+for r in ("rbx", "rbp", "r12", "r13", "r14", "r15"): e(f"    push {r}")
+e("    push rdi")
+e("    sub rsp, 144")                   # the 18-limb product, [rsp + 8k]
+for r in W: e(f"    xor {r}, {r}")
+e("    xor ecx, ecx")                   # doubling carry between finalisations
+w = W[:]                                # w[k] holds p[i+1+k] during row i
+# p[0] = lo(a0^2): store directly
+e("    mov rdx, [rsi]")
+e("    mulx rbx, rax, rdx")
+e("    mov [rsp], rax")                 # p[0] final
+e("    mov rcx, rbx")                   # hi(a0^2) waits for p[1]
+for i in range(L):
+    e(f"    # row {i}: p += a[{i}] * a[{i}+1..8]")
+    if i < L - 1:
+        e(f"    mov rdx, [rsi + {8*i}]")
+        e("    xor eax, eax")
+        for j in range(i + 1, L):
+            k = j - 1                     # window index of limb i+j: (i+j) - (i+1)
+            e(f"    mulx rbx, rax, [rsi + {8*j}]")
+            e(f"    adcx {w[k]}, rax")
+            e(f"    adox {w[k+1]}, rbx")
+        # the lo chain ended at w[7], the hi chain at w[8]
+        e("    mov eax, 0")
+        e(f"    adcx {w[8]}, rax")
+        e(f"    adcx {w[9]}, rax")
+        e(f"    adox {w[9]}, rax")
+    # finalise p[i+1] = 2 * offdiag + diag + carry; diag of limb m = i+1:
+    # m odd  -> hi(a_{(m-1)/2}^2), which is what rcx holds from the previous
+    #           diagonal computation (or from a0^2 for m = 1)
+    # m even -> lo(a_{m/2}^2), computed now; its hi goes to rcx for m + 1
+    m = i + 1
+    e(f"    # finalise p[{m}]: double, add the diagonal term, store")
+    if m % 2 == 1:
+        # rcx = hi(a_{(m-1)/2}^2) + pending doubling carry (both small: sum fits)
+        e(f"    add {w[0]}, {w[0]}")            # double, CF = carry out
+        e("    mov eax, 0")
+        e("    adc rax, 0")                     # rax = doubling carry
+        e(f"    add {w[0]}, rcx")               # + diag + previous carry
+        e("    adc rax, 0")                     # rax = total carry into p[m+1]
+        e("    mov rcx, rax")
+    else:
+        e(f"    mov rdx, [rsi + {8*(m//2)}]")
+        e("    mulx rbx, rax, rdx")             # rax = lo, rbx = hi of a_{m/2}^2
+        e(f"    add {w[0]}, {w[0]}")
+        e("    mov edx, 0")
+        e("    adc rdx, 0")                     # doubling carry
+        e(f"    add {w[0]}, rax")
+        e("    adc rdx, 0")
+        e(f"    add {w[0]}, rcx")               # previous carry
+        e("    adc rdx, 0")
+        e("    mov rcx, rdx")
+        e("    add rcx, rbx")                   # + hi for p[m+1]; no overflow: hi < 2^64-1, carry <= 2
+    e(f"    mov [rsp + {8*m}], {w[0]}")
+    w = w[1:] + [w[0]]
+    e(f"    xor {w[9]}, {w[9]}")            # fresh top limb (also clears CF/OF)
+# rows done: window holds p[10..17] in w[0..7] (off-diagonal sums), w[8], w[9] zero;
+# finalise p[10..17] the same way
+for m in range(10, 18):
+    k = m - 10
+    e(f"    # finalise p[{m}]")
+    if m % 2 == 1:
+        e(f"    add {w[k]}, {w[k]}")
+        e("    mov eax, 0")
+        e("    adc rax, 0")
+        e(f"    add {w[k]}, rcx")
+        e("    adc rax, 0")
+        e("    mov rcx, rax")
+    else:
+        e(f"    mov rdx, [rsi + {8*(m//2)}]")
+        e("    mulx rbx, rax, rdx")
+        e(f"    add {w[k]}, {w[k]}")
+        e("    mov edx, 0")
+        e("    adc rdx, 0")
+        e(f"    add {w[k]}, rax")
+        e("    adc rdx, 0")
+        e(f"    add {w[k]}, rcx")
+        e("    adc rdx, 0")
+        e("    mov rcx, rdx")
+        e("    add rcx, rbx")
+    e(f"    mov [rsp + {8*m}], {w[k]}")
+# p[17] took the last hi; rcx is now the carry beyond p[17], zero for a < 2^576
+# ---- Montgomery reduction over the stored product
+e("    # reduction: window = p[0..9], then nine steps of t += m p, t >>= 64")
+t = W[:]
+for k in range(10):
+    e(f"    mov {t[k]}, [rsp + {8*k}]")
+e("    xor ecx, ecx")                   # carry into the next loaded limb
+for j in range(L):
+    e(f"    mov rdx, {t[0]}")
+    e("    imul rdx, [rip + ck521_mulx_qinv]")
+    e("    xor eax, eax")
+    for i in range(L):
+        e(f"    mulx rbx, rax, [rip + ck521_mulx_p + {8*i}]")
+        e(f"    adcx {t[i]}, rax")
+        e(f"    adox {t[i+1]}, rbx")
+    e("    mov eax, 0")
+    e(f"    adcx {t[9]}, rax")
+    e(f"    adox {t[9]}, rax")          # may carry out: CF/OF both into rax? no: see below
+    # the carry out of t[9] here: t < 2^640 always (t[9] small), so none.
+    t = t[1:] + [t[0]]                  # t[0] (zero) becomes the new top register
+    if j < L - 1:
+        e(f"    mov {t[9]}, [rsp + {8*(10+j)}]")
+        e(f"    add {t[9]}, rcx")
+        e("    mov ecx, 0")
+        e("    adc rcx, 0")
+    else:
+        e(f"    mov {t[9]}, rcx")       # carry limb
+e("    add rsp, 144")
+# conditional subtraction, as in the multiplication
+e(f"    mov rax, {t[0]}")
+e("    sub rax, [rip + ck521_mulx_p]")
+for i in range(1, L):
+    e(f"    mov rax, {t[i]}")
+    e(f"    sbb rax, [rip + ck521_mulx_p + {8*i}]")
+e("    sbb rcx, rcx")
+e("    not rcx")
+e(f"    neg {t[9]}")
+e(f"    or rcx, {t[9]}")
+e("    sub rsp, 72")
+for i in range(L):
+    e(f"    mov rdx, [rip + ck521_mulx_p + {8*i}]")
+    e("    and rdx, rcx")
+    e(f"    mov [rsp + {8*i}], rdx")
+e(f"    sub {t[0]}, [rsp]")
+for i in range(1, L):
+    e(f"    sbb {t[i]}, [rsp + {8*i}]")
+e("    add rsp, 72")
+e("    pop rax")
+for i in range(L):
+    e(f"    mov [rax + {8*i}], {t[i]}")
+for r in ("r15", "r14", "r13", "r12", "rbp", "rbx"): e(f"    pop {r}")
+e("    ret")
 e('#ifndef __APPLE__\n.section .note.GNU-stack,"",@progbits\n#endif')
 open("fp521_mulx.S", "w").write("\n".join(out) + "\n")
 print("fp521_mulx.S written,", len(out), "lines")

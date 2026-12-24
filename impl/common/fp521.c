@@ -203,12 +203,14 @@ void fe_mul(limb_t *r, const limb_t *a, const limb_t *b)
     redc(r, t);
 }
 
+#ifndef CK521R1_MULX   /* with the assembly, fe_sqr is defined below */
 void fe_sqr(limb_t *r, const limb_t *a)
 {
     limb_t t[2 * L];
     sqr_full(t, a);
     redc(r, t);
 }
+#endif
 
 /* ---------------------------------------------------------------- */
 /* CIOS: multiplication and reduction interleaved in a single pass.    */
@@ -220,9 +222,14 @@ void fe_sqr(limb_t *r, const limb_t *a)
 /* x86-64 with BMI2/ADX: the generated assembly in ../x86_64/fp521_mulx.S
  * (MULX, ADCX/ADOX, fully unrolled, final subtraction included). */
 void ck521_fe_mul_mulx(limb_t *r, const limb_t *a, const limb_t *b);
+void ck521_fe_sqr_mulx(limb_t *r, const limb_t *a);
 void fe_mul_cios(limb_t *r, const limb_t *a, const limb_t *b)
 {
     ck521_fe_mul_mulx(r, a, b);
+}
+void fe_sqr(limb_t *r, const limb_t *a)
+{
+    ck521_fe_sqr_mulx(r, a);
 }
 #else
 void fe_mul_cios(limb_t *r, const limb_t *a, const limb_t *b)

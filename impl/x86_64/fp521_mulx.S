@@ -714,6 +714,804 @@ _ck521_fe_mul_mulx:
     pop rbp
     pop rbx
     ret
+.globl ck521_fe_sqr_mulx
+.globl _ck521_fe_sqr_mulx
+.p2align 4
+ck521_fe_sqr_mulx:
+_ck521_fe_sqr_mulx:
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    push rdi
+    sub rsp, 144
+    xor r8, r8
+    xor r9, r9
+    xor r10, r10
+    xor r11, r11
+    xor r12, r12
+    xor r13, r13
+    xor r14, r14
+    xor r15, r15
+    xor rbp, rbp
+    xor rdi, rdi
+    xor ecx, ecx
+    mov rdx, [rsi]
+    mulx rbx, rax, rdx
+    mov [rsp], rax
+    mov rcx, rbx
+    # row 0: p += a[0] * a[0+1..8]
+    mov rdx, [rsi + 0]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 8]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rsi + 16]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rsi + 24]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rsi + 32]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rsi + 40]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rsi + 48]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rsi + 56]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx r15, rax
+    adox rbp, rbx
+    mov eax, 0
+    adcx rbp, rax
+    adcx rdi, rax
+    adox rdi, rax
+    # finalise p[1]: double, add the diagonal term, store
+    add r8, r8
+    mov eax, 0
+    adc rax, 0
+    add r8, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 8], r8
+    xor r8, r8
+    # row 1: p += a[1] * a[1+1..8]
+    mov rdx, [rsi + 8]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 16]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rsi + 24]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rsi + 32]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rsi + 40]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rsi + 48]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rsi + 56]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx rbp, rax
+    adox rdi, rbx
+    mov eax, 0
+    adcx rdi, rax
+    adcx r8, rax
+    adox r8, rax
+    # finalise p[2]: double, add the diagonal term, store
+    mov rdx, [rsi + 8]
+    mulx rbx, rax, rdx
+    add r9, r9
+    mov edx, 0
+    adc rdx, 0
+    add r9, rax
+    adc rdx, 0
+    add r9, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 16], r9
+    xor r9, r9
+    # row 2: p += a[2] * a[2+1..8]
+    mov rdx, [rsi + 16]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 24]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rsi + 32]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rsi + 40]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rsi + 48]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rsi + 56]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx rdi, rax
+    adox r8, rbx
+    mov eax, 0
+    adcx r8, rax
+    adcx r9, rax
+    adox r9, rax
+    # finalise p[3]: double, add the diagonal term, store
+    add r10, r10
+    mov eax, 0
+    adc rax, 0
+    add r10, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 24], r10
+    xor r10, r10
+    # row 3: p += a[3] * a[3+1..8]
+    mov rdx, [rsi + 24]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 32]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rsi + 40]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rsi + 48]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rsi + 56]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx r8, rax
+    adox r9, rbx
+    mov eax, 0
+    adcx r9, rax
+    adcx r10, rax
+    adox r10, rax
+    # finalise p[4]: double, add the diagonal term, store
+    mov rdx, [rsi + 16]
+    mulx rbx, rax, rdx
+    add r11, r11
+    mov edx, 0
+    adc rdx, 0
+    add r11, rax
+    adc rdx, 0
+    add r11, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 32], r11
+    xor r11, r11
+    # row 4: p += a[4] * a[4+1..8]
+    mov rdx, [rsi + 32]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 40]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rsi + 48]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rsi + 56]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx r9, rax
+    adox r10, rbx
+    mov eax, 0
+    adcx r10, rax
+    adcx r11, rax
+    adox r11, rax
+    # finalise p[5]: double, add the diagonal term, store
+    add r12, r12
+    mov eax, 0
+    adc rax, 0
+    add r12, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 40], r12
+    xor r12, r12
+    # row 5: p += a[5] * a[5+1..8]
+    mov rdx, [rsi + 40]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 48]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rsi + 56]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx r10, rax
+    adox r11, rbx
+    mov eax, 0
+    adcx r11, rax
+    adcx r12, rax
+    adox r12, rax
+    # finalise p[6]: double, add the diagonal term, store
+    mov rdx, [rsi + 24]
+    mulx rbx, rax, rdx
+    add r13, r13
+    mov edx, 0
+    adc rdx, 0
+    add r13, rax
+    adc rdx, 0
+    add r13, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 48], r13
+    xor r13, r13
+    # row 6: p += a[6] * a[6+1..8]
+    mov rdx, [rsi + 48]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 56]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rsi + 64]
+    adcx r11, rax
+    adox r12, rbx
+    mov eax, 0
+    adcx r12, rax
+    adcx r13, rax
+    adox r13, rax
+    # finalise p[7]: double, add the diagonal term, store
+    add r14, r14
+    mov eax, 0
+    adc rax, 0
+    add r14, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 56], r14
+    xor r14, r14
+    # row 7: p += a[7] * a[7+1..8]
+    mov rdx, [rsi + 56]
+    xor eax, eax
+    mulx rbx, rax, [rsi + 64]
+    adcx r12, rax
+    adox r13, rbx
+    mov eax, 0
+    adcx r13, rax
+    adcx r14, rax
+    adox r14, rax
+    # finalise p[8]: double, add the diagonal term, store
+    mov rdx, [rsi + 32]
+    mulx rbx, rax, rdx
+    add r15, r15
+    mov edx, 0
+    adc rdx, 0
+    add r15, rax
+    adc rdx, 0
+    add r15, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 64], r15
+    xor r15, r15
+    # row 8: p += a[8] * a[8+1..8]
+    # finalise p[9]: double, add the diagonal term, store
+    add rbp, rbp
+    mov eax, 0
+    adc rax, 0
+    add rbp, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 72], rbp
+    xor rbp, rbp
+    # finalise p[10]
+    mov rdx, [rsi + 40]
+    mulx rbx, rax, rdx
+    add rdi, rdi
+    mov edx, 0
+    adc rdx, 0
+    add rdi, rax
+    adc rdx, 0
+    add rdi, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 80], rdi
+    # finalise p[11]
+    add r8, r8
+    mov eax, 0
+    adc rax, 0
+    add r8, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 88], r8
+    # finalise p[12]
+    mov rdx, [rsi + 48]
+    mulx rbx, rax, rdx
+    add r9, r9
+    mov edx, 0
+    adc rdx, 0
+    add r9, rax
+    adc rdx, 0
+    add r9, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 96], r9
+    # finalise p[13]
+    add r10, r10
+    mov eax, 0
+    adc rax, 0
+    add r10, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 104], r10
+    # finalise p[14]
+    mov rdx, [rsi + 56]
+    mulx rbx, rax, rdx
+    add r11, r11
+    mov edx, 0
+    adc rdx, 0
+    add r11, rax
+    adc rdx, 0
+    add r11, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 112], r11
+    # finalise p[15]
+    add r12, r12
+    mov eax, 0
+    adc rax, 0
+    add r12, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 120], r12
+    # finalise p[16]
+    mov rdx, [rsi + 64]
+    mulx rbx, rax, rdx
+    add r13, r13
+    mov edx, 0
+    adc rdx, 0
+    add r13, rax
+    adc rdx, 0
+    add r13, rcx
+    adc rdx, 0
+    mov rcx, rdx
+    add rcx, rbx
+    mov [rsp + 128], r13
+    # finalise p[17]
+    add r14, r14
+    mov eax, 0
+    adc rax, 0
+    add r14, rcx
+    adc rax, 0
+    mov rcx, rax
+    mov [rsp + 136], r14
+    # reduction: window = p[0..9], then nine steps of t += m p, t >>= 64
+    mov r8, [rsp + 0]
+    mov r9, [rsp + 8]
+    mov r10, [rsp + 16]
+    mov r11, [rsp + 24]
+    mov r12, [rsp + 32]
+    mov r13, [rsp + 40]
+    mov r14, [rsp + 48]
+    mov r15, [rsp + 56]
+    mov rbp, [rsp + 64]
+    mov rdi, [rsp + 72]
+    xor ecx, ecx
+    mov rdx, r8
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx rbp, rax
+    adox rdi, rbx
+    mov eax, 0
+    adcx rdi, rax
+    adox rdi, rax
+    mov r8, [rsp + 80]
+    add r8, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r9
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx rdi, rax
+    adox r8, rbx
+    mov eax, 0
+    adcx r8, rax
+    adox r8, rax
+    mov r9, [rsp + 88]
+    add r9, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r10
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r8, rax
+    adox r9, rbx
+    mov eax, 0
+    adcx r9, rax
+    adox r9, rax
+    mov r10, [rsp + 96]
+    add r10, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r11
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r9, rax
+    adox r10, rbx
+    mov eax, 0
+    adcx r10, rax
+    adox r10, rax
+    mov r11, [rsp + 104]
+    add r11, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r12
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r10, rax
+    adox r11, rbx
+    mov eax, 0
+    adcx r11, rax
+    adox r11, rax
+    mov r12, [rsp + 112]
+    add r12, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r13
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r11, rax
+    adox r12, rbx
+    mov eax, 0
+    adcx r12, rax
+    adox r12, rax
+    mov r13, [rsp + 120]
+    add r13, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r14
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r14, rax
+    adox r15, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r12, rax
+    adox r13, rbx
+    mov eax, 0
+    adcx r13, rax
+    adox r13, rax
+    mov r14, [rsp + 128]
+    add r14, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, r15
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx r15, rax
+    adox rbp, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r13, rax
+    adox r14, rbx
+    mov eax, 0
+    adcx r14, rax
+    adox r14, rax
+    mov r15, [rsp + 136]
+    add r15, rcx
+    mov ecx, 0
+    adc rcx, 0
+    mov rdx, rbp
+    imul rdx, [rip + ck521_mulx_qinv]
+    xor eax, eax
+    mulx rbx, rax, [rip + ck521_mulx_p + 0]
+    adcx rbp, rax
+    adox rdi, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 8]
+    adcx rdi, rax
+    adox r8, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 16]
+    adcx r8, rax
+    adox r9, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 24]
+    adcx r9, rax
+    adox r10, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 32]
+    adcx r10, rax
+    adox r11, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 40]
+    adcx r11, rax
+    adox r12, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 48]
+    adcx r12, rax
+    adox r13, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 56]
+    adcx r13, rax
+    adox r14, rbx
+    mulx rbx, rax, [rip + ck521_mulx_p + 64]
+    adcx r14, rax
+    adox r15, rbx
+    mov eax, 0
+    adcx r15, rax
+    adox r15, rax
+    mov rbp, rcx
+    add rsp, 144
+    mov rax, rdi
+    sub rax, [rip + ck521_mulx_p]
+    mov rax, r8
+    sbb rax, [rip + ck521_mulx_p + 8]
+    mov rax, r9
+    sbb rax, [rip + ck521_mulx_p + 16]
+    mov rax, r10
+    sbb rax, [rip + ck521_mulx_p + 24]
+    mov rax, r11
+    sbb rax, [rip + ck521_mulx_p + 32]
+    mov rax, r12
+    sbb rax, [rip + ck521_mulx_p + 40]
+    mov rax, r13
+    sbb rax, [rip + ck521_mulx_p + 48]
+    mov rax, r14
+    sbb rax, [rip + ck521_mulx_p + 56]
+    mov rax, r15
+    sbb rax, [rip + ck521_mulx_p + 64]
+    sbb rcx, rcx
+    not rcx
+    neg rbp
+    or rcx, rbp
+    sub rsp, 72
+    mov rdx, [rip + ck521_mulx_p + 0]
+    and rdx, rcx
+    mov [rsp + 0], rdx
+    mov rdx, [rip + ck521_mulx_p + 8]
+    and rdx, rcx
+    mov [rsp + 8], rdx
+    mov rdx, [rip + ck521_mulx_p + 16]
+    and rdx, rcx
+    mov [rsp + 16], rdx
+    mov rdx, [rip + ck521_mulx_p + 24]
+    and rdx, rcx
+    mov [rsp + 24], rdx
+    mov rdx, [rip + ck521_mulx_p + 32]
+    and rdx, rcx
+    mov [rsp + 32], rdx
+    mov rdx, [rip + ck521_mulx_p + 40]
+    and rdx, rcx
+    mov [rsp + 40], rdx
+    mov rdx, [rip + ck521_mulx_p + 48]
+    and rdx, rcx
+    mov [rsp + 48], rdx
+    mov rdx, [rip + ck521_mulx_p + 56]
+    and rdx, rcx
+    mov [rsp + 56], rdx
+    mov rdx, [rip + ck521_mulx_p + 64]
+    and rdx, rcx
+    mov [rsp + 64], rdx
+    sub rdi, [rsp]
+    sbb r8, [rsp + 8]
+    sbb r9, [rsp + 16]
+    sbb r10, [rsp + 24]
+    sbb r11, [rsp + 32]
+    sbb r12, [rsp + 40]
+    sbb r13, [rsp + 48]
+    sbb r14, [rsp + 56]
+    sbb r15, [rsp + 64]
+    add rsp, 72
+    pop rax
+    mov [rax + 0], rdi
+    mov [rax + 8], r8
+    mov [rax + 16], r9
+    mov [rax + 24], r10
+    mov [rax + 32], r11
+    mov [rax + 40], r12
+    mov [rax + 48], r13
+    mov [rax + 56], r14
+    mov [rax + 64], r15
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    ret
 #ifndef __APPLE__
 .section .note.GNU-stack,"",@progbits
 #endif

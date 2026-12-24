@@ -65,6 +65,7 @@
 void fe_add(limb_t *, const limb_t *, const limb_t *);
 void fe_sub(limb_t *, const limb_t *, const limb_t *);
 void fe_mul_cios(limb_t *, const limb_t *, const limb_t *);
+void fe_sqr(limb_t *, const limb_t *);
 void fe_inv(limb_t *, const limb_t *);
 int  fe_is_zero(const limb_t *);
 int  fe_eq(const limb_t *, const limb_t *);
@@ -75,7 +76,11 @@ void fe_sub_lazy32(limb_t *, const limb_t *, const limb_t *);
 /* Measured on x86-64: S = M, so a dedicated squaring routine does not pay.
  * Square through the CIOS multiplication. */
 #define FE_MUL(r,a,b) fe_mul_cios((r),(a),(b))
+#ifdef CK521R1_MULX
+#define FE_SQR(r,a)   fe_sqr((r),(a))        /* 45 MULX in assembly */
+#else
 #define FE_SQR(r,a)   fe_mul_cios((r),(a),(a))
+#endif
 
 static void fe_dbl(limb_t *r, const limb_t *a){ fe_add(r,a,a); }
 static void fe_dbl_lazy(limb_t *r, const limb_t *a){ fe_add_lazy(r,a,a); }
