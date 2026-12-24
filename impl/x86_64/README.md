@@ -37,7 +37,10 @@ include `ck521r1_64.c` and drop `fp521_x86_64.c`; the curve layer only needs
 
 Nothing here is a side-channel evaluation. Branch-freeness and the absence of
 scalar-dependent table indices are source-level properties, as in
-`reference/fiat/README.md`.
+`reference/fiat/README.md`: the table entry is chosen by a masked scan over all
+eight entries, the digit's sign is applied by a masked negation, the recoding
+subtracts the sign-extended digit without a branch, and the even-scalar
+correction is a mask. The watchdog counter is incremented, not branched on.
 
 ## Files
 
@@ -157,13 +160,36 @@ These are figures for an unoptimised baseline, not a performance claim.
 | table build, 8 points | 278099 | 1121 | |
 | **variable base, a full [k]P** | **2273137** | | **922 us** |
 
-Where the time goes: doublings 46.5 per cent, additions 20.6, table build 12.2,
-final inversion 10.1, the remaining 10.6 on selection, copying and recoding.
-About 81 per cent of the whole is field multiplication, some 7390 of them. The
-lever is therefore the field, not the curve formulas. The formulas also cost
-more than they count -- 8.2 instead of 7 multiplications for the doubling,
-14.4 instead of 13 for the addition -- the difference being field additions and
-copying.
+That was the first measurement. Two changes since, each measured before and
+after on the same host (x86-64 portable C in a cloud VM at M = 285 cycles, and
+an Apple M4 in a Linux VM at M = 46.5 ns):
+
+| change | x86-64 [k]P | Apple M4 [k]P |
+|---|---|---|
+| as first measured | 2656270 cycles | 564 us |
+| `fe_inv` through the CIOS multiplication | 2511918, -5.4 % | 472 us, -16 % |
+| one inversion per [k]P, constant-time selection | **2057222, -18.1 %** | **385 us, -18.4 %** |
+
+The second change is three things. The final conversion used to compute 1/2
+mod p with a full inversion on every call, hidden in what the breakdown
+reported as "selection, copying, recoding"; inverting 2Z instead of Z removes
+it. The window table used to cost one inversion through Montgomery's trick; it
+is now built over a common denominator Zc with prefix and suffix products, and
+the chain runs on the isomorphic curve with a' = a Zc^4 (the formulas never use
+b, and a enters only through the initial L), so the result comes back to E
+through the same single inversion of 2 Z Zc. And the table lookup, which was a
+plain indexed read and a branch on the digit's sign, is now the masked scan
+described above -- that costs about one per cent and is included in the figure.
+Net: one inversion per scalar multiplication instead of three, the table at
+195 M instead of 1121, and the unaccounted remainder down from 10.6 to 1.0
+per cent. Field multiplication is now 88 per cent of the total.
+
+Where the time went in that first measurement: doublings 46.5 per cent,
+additions 20.6, table build 12.2, final inversion 10.1, the remaining 10.6 on
+"selection, copying and recoding" -- which, as it turned out, was mostly a
+third inversion (see below). The formulas also cost more than they count --
+8.2 instead of 7 multiplications for the doubling, 14.4 instead of 13 for the
+addition -- the difference being field additions and copying.
 
 The inversion row and the total above predate one change: `fe_inv` squared with
 `fe_sqr` and multiplied with `fe_mul`, that is with both of the slower routines.
@@ -183,11 +209,13 @@ from `make bench-time`; the M4 host was a Linux VM, so treat them as the shape o
 the cost, not as a tuned result.
 
 In order of remaining gain: the hand-written `MULX` + `ADCX`/`ADOX` field
-multiplication; the window table over a common denominator, which would remove
-about 980 multiplications; and a cheaper inversion still -- the Bernstein-Yang
-`divstep` and `msat` are already present in `reference/fiat/ck521r1_64.c` and
-this code does not use them. The window width is not a lever: w = 6 measured
-within one per cent of w = 4.
+multiplication, since 88 per cent of the time is now there; the field additions
+and copies around the formulas, which make a doubling cost 8.2 M instead of 7
+and over 520 doublings add up to about 8 per cent of the total (lazy reduction
+or fused add-sub would take most of that); the one remaining inversion, 11 per
+cent -- the Bernstein-Yang `divstep` and `msat` are already present in
+`reference/fiat/ck521r1_64.c` and this code does not use them. The window width
+is not a lever: w = 6 measured within one per cent of w = 4.
 
 ## Two findings about building this field
 
