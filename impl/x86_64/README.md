@@ -51,13 +51,15 @@ scalar-dependent table indices are source-level properties, as in
 | `kat_test.c` | checks against `../../test-vectors/ck521r1-kat.json` |
 | `xcheck_fiat.c` | differential test against `../../reference/fiat/ck521r1_64.c` |
 | `selftest_field.c`, `selftest_curve.c` | self-tests with cycle counts |
-| `bench.c` | breakdown of a scalar multiplication |
+| `bench.c` | breakdown of a scalar multiplication, in cycles (x86 only) |
+| `bench_time.c` | the same breakdown in wall-clock ns, any platform |
 
 ```
 make            build everything and run the self-tests
 make kat        only the check against the KAT file
 make xcheck     only the differential test against fiat-crypto
-make bench      where the time goes
+make bench      where the time goes, in cycles (needs rdtsc)
+make bench-time the same in wall-clock ns, any platform
 make flags      compiler flags compared
 make constants  regenerate the headers
 ```
@@ -163,12 +165,29 @@ more than they count -- 8.2 instead of 7 multiplications for the doubling,
 14.4 instead of 13 for the addition -- the difference being field additions and
 copying.
 
-In order of expected gain: the hand-written `MULX` + `ADCX`/`ADOX` field
-multiplication; a cheaper inversion (a windowed chain, or the Bernstein-Yang
-`divstep` already present in `reference/fiat/ck521r1_64.c`, which this code does
-not use); the window table over a common denominator, which would remove 1121 of
-the multiplications. The window width is not a lever: w = 6 measured within one
-per cent of w = 4.
+The inversion row and the total above predate one change: `fe_inv` squared with
+`fe_sqr` and multiplied with `fe_mul`, that is with both of the slower routines.
+It now squares and multiplies through `fe_mul_cios`. Measured before and after on
+the same host in each case:
+
+| host | inversion | full [k]P |
+|---|---|---|
+| x86-64, portable C, `-O3 -funroll-loops` | 906 -> 776 M | -5.4 % |
+| Apple M4 (Linux VM), same flags | 1546 -> 887 M | -16 % |
+
+The gain is larger on the M4 because `fe_sqr` and `fe_mul` are relatively worse
+there. On the M4 a full `[k]P` is 472 us and the field multiplication 46.5 ns;
+the ratios for doubling and mixed addition come out at 9.6 M and 16.6 M, a little
+worse than on the i7, the difference being field additions and copying. Figures
+from `make bench-time`; the M4 host was a Linux VM, so treat them as the shape of
+the cost, not as a tuned result.
+
+In order of remaining gain: the hand-written `MULX` + `ADCX`/`ADOX` field
+multiplication; the window table over a common denominator, which would remove
+about 980 multiplications; and a cheaper inversion still -- the Bernstein-Yang
+`divstep` and `msat` are already present in `reference/fiat/ck521r1_64.c` and
+this code does not use them. The window width is not a lever: w = 6 measured
+within one per cent of w = 4.
 
 ## Two findings about building this field
 
@@ -177,13 +196,16 @@ vectorises the carry chains and the same field multiplication cost 388 cycles
 instead of 248; `-mno-avx512f` restored 274. Reproduced on a second, different
 CPU. `make flags` shows the table.
 
-**S = M on this platform.** A dedicated squaring forms 45 word products instead
-of 81, but pays that back in the carry handling of the three-limb accumulator and
-measured slower (279 cycles) than calling the CIOS multiplication with both
-operands equal (248). `fe_sqr` is kept for reference and for platforms where the
-balance differs. The assumption S = 0.8*M, common in the curve-formula
-literature, does not hold here -- which is what tips the tangent form over the
-A = -3 shortcut above.
+**S = M, and on Apple silicon the dedicated squaring is far worse.** It forms 45
+word products instead of 81, but pays that back in the carry handling of the
+three-limb accumulator. Measured against calling the CIOS multiplication with
+both operands equal: 279 against 248 cycles on the i7, and 1.79 M against 1.00 M
+on an Apple M4. The separated-reduction multiplication `fe_mul` behaves the same
+way -- 1.27 M on the i7, 1.83 M on the M4. Both are kept for reference, but
+nothing in this code calls them on a hot path any more. The assumption
+S = 0.8*M, common in the curve-formula literature, does not hold for this field
+on either machine -- which is what tips the tangent form over the A = -3
+shortcut above.
 
 ## Not covered here
 

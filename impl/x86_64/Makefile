@@ -37,6 +37,10 @@ xcheck: xcheck_fiat
 bench: bench_bin
 	@$(RUN) ./bench_bin 2>/dev/null || ./bench_bin
 
+# Wall-clock variant for hosts without rdtsc (aarch64 and the like).
+bench-time: bench_time
+	@$(RUN) ./bench_time 2>/dev/null || ./bench_time
+
 selftest_field: $(FIELD) selftest_field.c ck521r1_params.h ck521r1_tv.h
 	$(CC) $(CFLAGS) -o $@ $(FIELD) selftest_field.c
 
@@ -51,6 +55,9 @@ xcheck_fiat: $(FIELD) xcheck_fiat.c ck521r1_params.h $(FIAT)
 
 bench_bin: $(CURVE) bench.c
 	$(CC) $(CFLAGS) -o $@ $(CURVE) bench.c
+
+bench_time: $(CURVE) bench_time.c
+	$(CC) $(CFLAGS) -o $@ $(CURVE) bench_time.c
 
 flags: $(FIELD) selftest_field.c
 	@for f in "-O2" "-O3" "-O3 -funroll-loops" "-O2 -march=native" \
@@ -72,6 +79,6 @@ cpuinfo:
 	  if grep -q -m1 " $$f" /proc/cpuinfo; then echo "  $$f: yes"; else echo "  $$f: NO"; fi; done
 
 clean:
-	rm -f selftest_field selftest_curve kat_test xcheck_fiat bench_bin /tmp/ck_fl
+	rm -f selftest_field selftest_curve kat_test xcheck_fiat bench_bin bench_time /tmp/ck_fl
 
-.PHONY: all selftest kat xcheck bench flags constants cpuinfo clean
+.PHONY: all selftest kat xcheck bench bench-time flags constants cpuinfo clean

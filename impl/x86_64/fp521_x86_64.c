@@ -282,11 +282,14 @@ void fe_inv(uint64_t *r, const uint64_t *a)
     uint64_t acc[L];
     memcpy(acc, a, L * sizeof(uint64_t));
     int started = 0;
+    /* Square and multiply through the CIOS routine: on every platform measured
+     * so far it beats both the dedicated squaring and the separated-reduction
+     * multiplication, which this loop used before. */
     for (int bit = 520; bit >= 0; bit--) {
-        if (started) fe_sqr(acc, acc);
+        if (started) fe_mul_cios(acc, acc, acc);
         if ((e[bit / 64] >> (bit % 64)) & 1) {
             if (!started) { memcpy(acc, a, L * sizeof(uint64_t)); started = 1; }
-            else fe_mul(acc, acc, a);
+            else fe_mul_cios(acc, acc, a);
         }
     }
     memcpy(r, acc, L * sizeof(uint64_t));
