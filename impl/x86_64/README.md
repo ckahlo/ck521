@@ -225,16 +225,19 @@ widths, and a * a^-1 = 1 in every case; `sc_inv` likewise against a^(n-2) on
 5000 inputs. Measured on the same x86-64 host as the table above (M = 286
 cycles) and in the Apple M4 Linux VM:
 
-| | x86-64, 64-bit limbs | x86-64, 32-bit limbs |
-|---|---:|---:|
-| inversion, a^(p-2) | 713 M | 732 M |
-| inversion, safegcd | **33 M** | **20 M** |
-| full [k]P, before -> after | 2057222 -> 1882104 cycles, **-8.5 %** | |
-| ecdsa_sign (two inversions) | 340 -> 179 us, **-47 %** | 999 -> 550 us, -45 % |
-| ecdsa_verify (three) | 1234 -> 897 us, -27 % | 3285 -> 2339 us, -29 % |
-| ecdh (one) | 778 -> 699 us, -10 % | 1984 -> 1744 us, -12 % |
+| | x86-64, 64-bit limbs | x86-64, 32-bit limbs | Apple M4, 64-bit | Apple M4, 32-bit |
+|---|---:|---:|---:|---:|
+| inversion, a^(p-2) | 713 M | 732 M | 887 M | |
+| inversion, safegcd | **33 M** | **20 M** | 55 M | 26 M |
+| full [k]P, before -> after | 2057222 -> 1882104 cycles, **-8.5 %** | | 385 -> 373 us | 933 -> 830 us |
+| ecdsa_sign (two inversions) | 340 -> 179 us, **-47 %** | 999 -> 550 us, -45 % | 87 us | 275 us |
+| ecdsa_verify (three) | 1234 -> 897 us, -27 % | 3285 -> 2339 us, -29 % | 435 us | 1105 us |
+| ecdh (one) | 778 -> 699 us, -10 % | 1984 -> 1744 us, -12 % | 347 us | 831 us |
 
-(`make bench-sig`, same host, before and after on the same build flags.) The
+(`make bench-sig`, same host, before and after on the same build flags; the
+M4 is the Linux VM again, no before figures for sign/verify there.) The
+safegcd is relatively dearer on the M4 (55 M against 33 M): the 128-bit
+accumulators of the matrix application are cheaper on x86-64's MULX. The
 32-bit build gains more per inversion because its exponentiation ran on
 17-limb multiplications while the safegcd batches are the same 1230
 divsteps. Field multiplication is now 85 per cent of a `[k]P`, the inversion
@@ -266,18 +269,20 @@ canonical operations: 3 per cent of the total, not worth the bound tracking.
 additions and into the CIOS multiplication, 20000 pairs, every reduced result
 identical to fiat-crypto on the reduced inputs.
 
-| | x86-64, 64-bit limbs | x86-64, 32-bit limbs |
-|---|---:|---:|
-| doubling | 8.2 -> **7.6 M** | |
-| mixed addition | 14.4 -> **13.9 M** | |
-| full [k]P | 712.8 -> 658.0 us, **-7.7 %** | 1800 -> 1713 us, -4.8 % |
-| ecdsa_sign | 179 -> 171 us, -5 % | 550 -> 541 us |
-| ecdsa_verify | 897 -> 822 us, -8 % | 2339 -> 2263 us, -3 % |
-| ecdh | 699 -> 644 us, -8 % | 1744 -> 1664 us, -5 % |
+| | x86-64, 64-bit limbs | x86-64, 32-bit limbs | Apple M4, 64-bit | Apple M4, 32-bit |
+|---|---:|---:|---:|---:|
+| doubling | 8.2 -> **7.6 M** | | | |
+| mixed addition | 14.4 -> **13.9 M** | | | |
+| full [k]P | 712.8 -> 658.0 us, **-7.7 %** | 1800 -> 1713 us, -4.8 % | 373 -> 307 us, **-18 %** | 830 -> 779 us, -6 % |
+| ecdsa_sign | 179 -> 171 us, -5 % | 550 -> 541 us | 87 -> 81 us | 275 -> 259 us |
+| ecdsa_verify | 897 -> 822 us, -8 % | 2339 -> 2263 us, -3 % | 435 -> 392 us, -10 % | 1105 -> 1106 us |
+| ecdh | 699 -> 644 us, -8 % | 1744 -> 1664 us, -5 % | 347 -> 306 us, -12 % | 793 -> 793 us |
 
 The 32-bit build gains less because its additions were already cheaper
-relative to its multiplication. Field multiplication is now 92 per cent of a
-`[k]P`.
+relative to its multiplication; the M4 gains most because there the
+three-pass additions were dearest relative to its multiplication (the ratio
+doubling/M was 9.6 on the M4 against 8.2 on the i7). Field multiplication is
+now 92 per cent of a `[k]P` on x86-64.
 
 In order of remaining gain: the hand-written `MULX` + `ADCX`/`ADOX` field
 multiplication, since 92 per cent of the time is now there -- everything else
