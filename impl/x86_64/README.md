@@ -1,12 +1,196 @@
-# ck521r1 — x86-64 / amd64 (sample implementation template)
+# ck521r1 — x86-64 / amd64 sample implementation
 
-**Status: TEMPLATE / TODO.** Placeholder for a platform-optimised field/curve
-implementation. Field constants and the correctness oracle are in
-`../../reference/fieldarith/ck521r1-montgomery.md` and `../../reference/`.
-Validate any implementation against `../../test-vectors/ck521r1-kat.json`
-and `tools/verify521.py`.
+Portable C: field, curve, scalar multiplication, ECDSA and ECDH. No assembly
+and no vector instructions; `__uint128_t` products lower to `MUL`/`MULX` and the
+accumulation to `ADD`/`ADC`, so `-O3` already yields the expected pattern. The
+hand-written `MULX` + `ADCX`/`ADOX` inner loop the template called for is still
+open; this is the baseline it has to beat.
 
-- Representation: 9 x 64-bit limbs, R = 2^576.
-- Core: `MULX` (BMI2) with twin carry chains `ADCX`/`ADOX` (ADX); fallback `MUL`+`ADC`.
-- This is the pattern gnark-crypto/goff emit for amd64; generate and drop in here.
+## Where this sits next to `../../reference/`
 
+`../../reference/` is the correctness-first side and stays authoritative:
+
+- `reference/fiat/ck521r1_64.c` is fiat-crypto's verified word-by-word
+  Montgomery field code, same representation as here (9 x 64 bit, R = 2^576).
+- `reference/fiat/ck521r1_ec.c` is the group layer on top of it: the complete
+  projective formula of Renes, Costello and Batina, shown valid for every pair of
+  points on ck521r1 by `../../tools/complete_add.py`, and a scalar multiplication
+  doing one doubling and one addition per bit, always both.
+
+That code answers "is it right". This directory answers "what does it cost", and
+takes the opposite decision at three points:
+
+| | `reference/fiat/ck521r1_ec.c` | here |
+|---|---|---|
+| addition formula | complete (RCB), all cases one path | incomplete, fast; the exceptional case made unreachable |
+| doubling | same path as addition | separate, 4M + 3S in tangent-slope coordinates |
+| scalar multiplication | 521 doublings + 521 additions | 520 doublings + 131 additions, 4-bit windows |
+
+The field code here is not an improvement on the verified one -- both are plain
+`__uint128_t` C -- so it is checked against it rather than offered instead of it:
+`xcheck_fiat.c` compares `add`, `sub`, `mul`, the CIOS variant, `square`,
+`to_montgomery` and `from_montgomery` against `fiat_ck521r1_*` over 20000 random
+pairs plus the edge cases 0, 1, p-1, p-2. Every result is identical. An
+implementation that wants a verified field under a fast curve layer should
+include `ck521r1_64.c` and drop `fp521_x86_64.c`; the curve layer only needs
+`fe_mul_cios`, `fe_add`, `fe_sub`, `fe_inv` and the Montgomery conversions.
+
+Nothing here is a side-channel evaluation. Branch-freeness and the absence of
+scalar-dependent table indices are source-level properties, as in
+`reference/fiat/README.md`.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `fp521_x86_64.c` | F_p arithmetic, 9 x 64-bit limbs, R = 2^576, CIOS Montgomery |
+| `ec521_x86_64.c` | curve arithmetic in tangent-slope coordinates, scalar multiplication |
+| `ecdsa521_x86_64.c` | scalar arithmetic mod n, ECDSA sign/verify, ECDH |
+| `ck521r1_params.h`, `ck521r1_scalar.h` | generated constants; do not edit |
+| `gen_constants.py` | regenerates both headers from `../../params/ck521r1.json` |
+| `kat_test.c` | checks against `../../test-vectors/ck521r1-kat.json` |
+| `xcheck_fiat.c` | differential test against `../../reference/fiat/ck521r1_64.c` |
+| `selftest_field.c`, `selftest_curve.c` | self-tests with cycle counts |
+| `bench.c` | breakdown of a scalar multiplication |
+
+```
+make            build everything and run the self-tests
+make kat        only the check against the KAT file
+make xcheck     only the differential test against fiat-crypto
+make bench      where the time goes
+make flags      compiler flags compared
+make constants  regenerate the headers
+```
+
+`gen_constants.py` re-derives every Montgomery constant from the canonical
+parameters, checks that p and n are prime, that p = n = 3 (mod 4), that G is on
+the curve and that n*G = O, and re-derives the test-vector scalars by the rule in
+`spec/draft-kahlo-ck521-00.md` before comparing them against the published file.
+The headers are generated, never transcribed; their constants agree limb for limb
+with `../../reference/c/fp521_ref.c`.
+
+Despite the directory name the code is portable: the library files build and pass
+on aarch64 as well. Only the cycle counters in `selftest_*.c` and `bench.c` use
+`rdtsc` and are therefore x86-specific.
+
+## What is verified
+
+`make kat` reproduces every vector of `ck521r1-kat.json`: the curve equation at
+G, the key pair `[d]G`, ECDSA signing with the given nonce, verification, and
+ECDH from both sides. It also rejects eight negative cases -- altered message,
+altered r, altered s, wrong public point, r = 0, s = 0, r = n, s = n. The two
+ECDH private scalars are not in the JSON file; they are derived by the
+specification's rule, which also reproduces `ecdsa_d` and `ecdsa_k`.
+
+`make selftest` adds the field operations against independently computed values
+including the edge cases, and the scalar multiplication against 30 vectors
+covering 1, 2, 3, 15, 16, 17, (n-1)/2, n-2, n-1 and six random scalars on two
+base points.
+
+## Completeness without a run-time test
+
+The fast formulas are incomplete: they are undefined when a point is added to
+itself or to its negative. `reference/fiat/ck521r1_ec.c` pays for completeness
+with the RCB formula; here the case is made unreachable instead. Three facts
+combine:
+
+1. **Recoding.** K = k for odd k, K = n - k for even k. K stays inside
+   [1, n-1], the interval the completeness arguments are stated on, and the
+   chain length does not depend on the scalar. For even k the chain yields
+   -[k]P, corrected by one masked negation. Making the scalar odd as k + n
+   instead inflates it past n, leaves that interval and costs extra windows.
+2. **Odd-digit lemma.** With signed odd digits the accumulator entering an
+   addition comes straight out of a doubling and is a non-zero even multiple of
+   P, while the digit is odd. As integers the multipliers can be neither equal
+   nor opposite, so every addition except the last is safe with no test.
+3. **Last addition.** One candidate remains, K = n XOR 2M, with M the mask of
+   the bit positions in the final window. For windows of w bits M = 2^w - 1, so
+   whether the candidate lies below n is decided by bit w of n.
+
+For ck521r1 the low bits of n are `0100000100001111`, which gives:
+
+| window width w | 2 | 3 | **4** | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| exceptional scalar exists | yes | yes | **no** | no | no | no | yes | no | no | no |
+
+At w = 4 the candidate is n + 2 and lies above n, so no scalar in [1, n-1]
+reaches it. Checked exhaustively for 1 to 100000, for 4000 random scalars and
+for the 1000 largest; `pt_exceptions` is a watchdog that must stay at zero and
+never fired. **Changing `WBITS` requires re-deriving this table**; widths 5 and 7
+are safe but additionally need a per-window sign correction, because the doubling
+returns -2P and that cancels only at an even width.
+
+Verification uses an affine addition with a denominator test at the end, which
+is what public inputs allow.
+
+## The A = -3 isomorphism is not needed here
+
+`spec/draft-kahlo-ck521-00.md` records that A/(-3) is a quadratic residue, so
+ck521r1 is F_p-isomorphic to a curve with A = -3 and its doubling shortcut. With
+the tangent-slope representation that detour is not worth taking: carrying
+L = 3*X^2 + A*Z^4 alongside the Jacobian coordinates gives a doubling of 4M + 3S
+for arbitrary A. Against the generic 2M + 8S and the A = -3 shortcut's 3M + 5S
+that is fewer multiplications than either at any S/M at or below one -- and S = M
+was measured for this field, where the counts are 7, 10 and 8. Measured against
+the generic doubling in this same code, the tangent form saved 30 per cent. The
+isomorphism therefore stays relevant only where the hardware fixes the formula,
+which is the secure-element class in the draft's implementation status.
+
+The formulas are from Anthropic's `crypto-notes`, note 000002 (fast arithmetic
+for p521/p384): `dbl-tangent-4m3s` and `madd-tangent-10m3s`.
+
+## Measured on an Intel i7-11850H at 2.50 GHz
+
+`-O3 -funroll-loops`, pinned to one core, minimum over many runs. WSL2 held the
+clock at the base frequency, so a host without that limit should do better.
+These are figures for an unoptimised baseline, not a performance claim.
+
+| building block | cycles | in M | formula |
+|---|---:|---:|---:|
+| field multiplication M | 248 | 1.00 | |
+| field addition | 28 | 0.11 | |
+| inversion, a^(p-2) | 229627 | 926 | |
+| doubling | 2032 | 8.2 | 7 |
+| mixed addition | 3575 | 14.4 | 13 |
+| table build, 8 points | 278099 | 1121 | |
+| **variable base, a full [k]P** | **2273137** | | **922 us** |
+
+Where the time goes: doublings 46.5 per cent, additions 20.6, table build 12.2,
+final inversion 10.1, the remaining 10.6 on selection, copying and recoding.
+About 81 per cent of the whole is field multiplication, some 7390 of them. The
+lever is therefore the field, not the curve formulas. The formulas also cost
+more than they count -- 8.2 instead of 7 multiplications for the doubling,
+14.4 instead of 13 for the addition -- the difference being field additions and
+copying.
+
+In order of expected gain: the hand-written `MULX` + `ADCX`/`ADOX` field
+multiplication; a cheaper inversion (a windowed chain, or the Bernstein-Yang
+`divstep` already present in `reference/fiat/ck521r1_64.c`, which this code does
+not use); the window table over a common denominator, which would remove 1121 of
+the multiplications. The window width is not a lever: w = 6 measured within one
+per cent of w = 4.
+
+## Two findings about building this field
+
+**Do not build with `-march=native`.** On a host with AVX-512 the compiler
+vectorises the carry chains and the same field multiplication cost 388 cycles
+instead of 248; `-mno-avx512f` restored 274. Reproduced on a second, different
+CPU. `make flags` shows the table.
+
+**S = M on this platform.** A dedicated squaring forms 45 word products instead
+of 81, but pays that back in the carry handling of the three-limb accumulator and
+measured slower (279 cycles) than calling the CIOS multiplication with both
+operands equal (248). `fe_sqr` is kept for reference and for platforms where the
+balance differs. The assumption S = 0.8*M, common in the curve-formula
+literature, does not hold here -- which is what tips the tangent form over the
+A = -3 shortcut above.
+
+## Not covered here
+
+No hash function: `ecdsa_sign` takes e, not the message; the specification fixes
+SHA-512 and computing it is the caller's job. No key generation, no point
+encoding or decoding, no point validation on input -- `reference/fiat/ck521r1_ec.c`
+has the validating path. And no fixed-base comb: counted, a fixed base needs
+about 1800 multiplications against some 9100 for the variable base, so key
+generation and signing stand to gain roughly a factor of four from a comb that is
+not implemented here.
