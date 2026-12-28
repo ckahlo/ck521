@@ -405,7 +405,7 @@ the values in parentheses are ck521r1's:
    p at p-index 350, the curve at search index i = 49117).
 2. Confirm the field prime p is prime -- proven, not merely probable
    (APR-CL, e.g. PARI `isprime`; or the published ECPP certificate,
-   {{order-proof}}) -- 521-bit, with p = 3 (mod 4).
+   {{order-proof}}) -- exactly L bits (521 for ck521r1), with p = 3 (mod 4).
 3. Confirm the curve is non-singular: 4\*A^3 + 27\*B^2 != 0 (mod p).
 4. Confirm #E = n with h = 1. No point count is needed: G satisfies the
    curve equation, n is prime, n\*G = O and 2n > p + 1 + 2\*sqrt(p) together
@@ -499,8 +499,9 @@ able to tell, for every security statement, which tier it is:
 ## Twist security {#twist}
 
 Protocols that process x-only inputs without full point validation can be
-attacked via the quadratic twist. The final ck521r1 has a PRIME-order twist
-(cofactor 1, 521 bit): there is no small subgroup on the twist at all, so
+attacked via the quadratic twist. The acceptance predicate requires a
+PRIME-order twist (cofactor 1, L bits; for ck521r1 521 bits): there is no
+small subgroup on the twist at all, so
 small-subgroup and generic twist discrete-log attacks have no purchase. This
 is the strongest form of twist security -- stronger than the mere
 large-prime-factor bound (>= 500 bits) that the acceptance predicate keeps
@@ -510,7 +511,7 @@ only as a fallback and that the earlier prototype met with a 518-bit
 
 ## Standard ECDLP hardening
 
-n is a proven 521-bit prime (cofactor 1), so Pohlig-Hellman offers no
+n is a proven L-bit prime (cofactor 1; 521 bits for ck521r1), so Pohlig-Hellman offers no
 reduction. The curve is non-anomalous (n != p), ruling out the Smart/SSA
 additive transfer, and non-supersingular with large embedding degree, ruling
 out MOV/Frey-Rueck multiplicative transfer. j(E) is not a class-number-1 CM
@@ -576,9 +577,9 @@ problem.
 ck521 nonetheless forgoes it: p is verifiably pseudo-random and explicitly not
 of special form ({{generation}}). This is the hedge applied to the field -- a
 prime with no exploitable arithmetic structure offers no field-level handle to
-an unknown technique, at the cost only of slower reduction. ck521 is 521-bit
-like P-521, but without P-521's Mersenne structure: the same security size with
-less to grip.
+an unknown technique, at the cost only of slower reduction. At L = 521 a
+ck521 curve is 521-bit like P-521, but without P-521's Mersenne structure: the
+same security size with less to grip.
 
 The claim is deliberately modest. No known attack is enabled by a special-form
 prime; the point is simply that a structure one does not rely on is a structure
@@ -784,8 +785,9 @@ defined; see {{parameters}}) and is out of scope for IANA.
 
 # Security Considerations Summary
 
-ck521 produces conservative, rigid, structure-free 521-bit curves with a
-prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1;
+ck521 produces conservative, rigid, structure-free L-bit curves (521 for the
+instance) with a prime-order quadratic twist (cofactor 1), proven prime order
+and cofactor 1;
 ck521r1 is one such curve, fully verified. The assurance rests on the
 structural properties of {{criteria}}, which every conforming run must meet,
 on the pre-commitment condition of {{predicate-binding}}, and on independent

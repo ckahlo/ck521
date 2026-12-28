@@ -116,7 +116,7 @@ Internet-Draft                    ck521                    December 2026
 
      10.2.  Informative References . . . . . . . . . . . . . . . . .  20
    Appendix A.  The Instance ck521r1 . . . . . . . . . . . . . . . .  21
-     A.1.  Curve status and identity . . . . . . . . . . . . . . . .  21
+     A.1.  Curve status and identity . . . . . . . . . . . . . . . .  22
      A.2.  Domain parameters . . . . . . . . . . . . . . . . . . . .  22
      A.3.  CM discriminant certificate of ck521r1  . . . . . . . . .  23
      A.4.  Optional fast doubling via the incidental A = -3
@@ -539,7 +539,8 @@ Internet-Draft                    ck521                    December 2026
 
    2.  Confirm the field prime p is prime -- proven, not merely probable
        (APR-CL, e.g. PARI isprime; or the published ECPP certificate,
-       Section 5.1) -- 521-bit, with p = 3 (mod 4).
+       Section 5.1) -- exactly L bits (521 for ck521r1), with p = 3 (mod
+       4).
 
    3.  Confirm the curve is non-singular: 4*A^3 + 27*B^2 != 0 (mod p).
 
@@ -552,7 +553,6 @@ Internet-Draft                    ck521                    December 2026
    5.  Verify every criterion of Section 4.2 against the parameters,
        including that n and the twist order #E' = p + 1 + t are prime
        (proven; APR-CL or the published ECPP certificates, Section 5.1).
-
 
 
 
@@ -677,23 +677,24 @@ Internet-Draft                    ck521                    December 2026
 6.2.  Twist security
 
    Protocols that process x-only inputs without full point validation
-   can be attacked via the quadratic twist.  The final ck521r1 has a
-   PRIME-order twist (cofactor 1, 521 bit): there is no small subgroup
-   on the twist at all, so small-subgroup and generic twist discrete-log
-   attacks have no purchase.  This is the strongest form of twist
-   security -- stronger than the mere large-prime-factor bound (>= 500
-   bits) that the acceptance predicate keeps only as a fallback and that
-   the earlier prototype met with a 518-bit (non-prime) twist (see
-   Appendix A.1).
+   can be attacked via the quadratic twist.  The acceptance predicate
+   requires a PRIME-order twist (cofactor 1, L bits; for ck521r1 521
+   bits): there is no small subgroup on the twist at all, so small-
+   subgroup and generic twist discrete-log attacks have no purchase.
+   This is the strongest form of twist security -- stronger than the
+   mere large-prime-factor bound (>= 500 bits) that the acceptance
+   predicate keeps only as a fallback and that the earlier prototype met
+   with a 518-bit (non-prime) twist (see Appendix A.1).
 
 6.3.  Standard ECDLP hardening
 
-   n is a proven 521-bit prime (cofactor 1), so Pohlig-Hellman offers no
-   reduction.  The curve is non-anomalous (n != p), ruling out the
-   Smart/SSA additive transfer, and non-supersingular with large
-   embedding degree, ruling out MOV/Frey-Rueck multiplicative transfer.
-   j(E) is not a class-number-1 CM invariant, and the endomorphism
-   structure is verified by ideal-order testing (see Section 6.4).
+   n is a proven L-bit prime (cofactor 1; 521 bits for ck521r1), so
+   Pohlig-Hellman offers no reduction.  The curve is non-anomalous (n !=
+   p), ruling out the Smart/SSA additive transfer, and non-supersingular
+   with large embedding degree, ruling out MOV/Frey-Rueck multiplicative
+   transfer. j(E) is not a class-number-1 CM invariant, and the
+   endomorphism structure is verified by ideal-order testing (see
+   Section 6.4).
 
 6.4.  On the discriminant and the CM claim
 
@@ -716,7 +717,6 @@ Internet-Draft                    ck521                    December 2026
    staged proof S0-S4) are recorded in Appendix A.3.  Every instance of
    the procedure carries the same statement at the predicate level and
    needs its own certificate for the proof level.
-
 
 
 
@@ -790,9 +790,9 @@ Internet-Draft                    ck521                    December 2026
    explicitly not of special form (Section 4.1).  This is the hedge
    applied to the field -- a prime with no exploitable arithmetic
    structure offers no field-level handle to an unknown technique, at
-   the cost only of slower reduction. ck521 is 521-bit like P-521, but
-   without P-521's Mersenne structure: the same security size with less
-   to grip.
+   the cost only of slower reduction.  At L = 521 a ck521 curve is
+   521-bit like P-521, but without P-521's Mersenne structure: the same
+   security size with less to grip.
 
    The claim is deliberately modest.  No known attack is enabled by a
    special-form prime; the point is simply that a structure one does not
@@ -1075,13 +1075,14 @@ Internet-Draft                    ck521                    December 2026
 
 9.  Security Considerations Summary
 
-   ck521 produces conservative, rigid, structure-free 521-bit curves
-   with a prime-order quadratic twist (cofactor 1), proven prime order
-   and cofactor 1; ck521r1 is one such curve, fully verified.  The
-   assurance rests on the structural properties of Section 4.2, which
-   every conforming run must meet, on the pre-commitment condition of
-   Section 6.10.1, and on independent verification of each instance
-   (Section 5); not on the absence of a currently known attack.
+   ck521 produces conservative, rigid, structure-free L-bit curves (521
+   for the instance) with a prime-order quadratic twist (cofactor 1),
+   proven prime order and cofactor 1; ck521r1 is one such curve, fully
+   verified.  The assurance rests on the structural properties of
+   Section 4.2, which every conforming run must meet, on the pre-
+   commitment condition of Section 6.10.1, and on independent
+   verification of each instance (Section 5); not on the absence of a
+   currently known attack.
 
 10.  References
 
@@ -1109,11 +1110,10 @@ Internet-Draft                    ck521                    December 2026
               Atkin, A. O. L. and F. Morain, "Elliptic Curves and
               Primality Proving", Math. Comp. 61 (1993), 29-68, 1993.
 
-   [BelaidRivain2021]
-              Belaid, S. and M. Rivain, "High Order Side-Channel
-              Security for Elliptic-Curve Implementations", IACR
-              ePrint 2021/1580, 2021,
-              <https://eprint.iacr.org/2021/1580>.
+
+
+
+
 
 
 
@@ -1121,6 +1121,12 @@ Kahlo                      Expires 1 July 2027                 [Page 20]
 
 Internet-Draft                    ck521                    December 2026
 
+
+   [BelaidRivain2021]
+              Belaid, S. and M. Rivain, "High Order Side-Channel
+              Security for Elliptic-Curve Implementations", IACR
+              ePrint 2021/1580, 2021,
+              <https://eprint.iacr.org/2021/1580>.
 
    [GoldwasserKilian1986]
               Goldwasser, S. and J. Kilian, "Almost All Primes Can Be
@@ -1160,14 +1166,8 @@ Appendix A.  The Instance ck521r1
    Nothing in it is normative for the procedure; another run yields
    another instance with its own appendix of this form.
 
-A.1.  Curve status and identity
 
-   The instance specified here is the final ck521r1 (tag
-   ck521r1-20261210T2300Z): p and A are derived from one common pi-seed,
-   differing only by hash label, and B is minimal, under a contract rule
-   that uses a single common seed for every parameter.  All domain
-   parameters, indices, test vectors and the base point below are the
-   final curve's.
+
 
 
 
@@ -1177,6 +1177,15 @@ Kahlo                      Expires 1 July 2027                 [Page 21]
 
 Internet-Draft                    ck521                    December 2026
 
+
+A.1.  Curve status and identity
+
+   The instance specified here is the final ck521r1 (tag
+   ck521r1-20261210T2300Z): p and A are derived from one common pi-seed,
+   differing only by hash label, and B is minimal, under a contract rule
+   that uses a single common seed for every parameter.  All domain
+   parameters, indices, test vectors and the base point below are the
+   final curve's.
 
    An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a
    string-seed override for the field prime (--pseed "CK521-p") and a
@@ -1214,6 +1223,17 @@ n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
 
 h  = 1
 
+
+
+
+
+
+
+Kahlo                      Expires 1 July 2027                 [Page 22]
+
+Internet-Draft                    ck521                    December 2026
+
+
    Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit).  The final
    ck521r1 thus has both a prime-order group E and a prime-order twist
    E' -- the twist-security ideal (see Section 6.2, Section 6.10.2), not
@@ -1224,15 +1244,6 @@ h  = 1
    is assigned under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142;
    the specific leaf is to be defined (TODO: fix the OID leaf under that
    arc and record it here).
-
-
-
-
-
-Kahlo                      Expires 1 July 2027                 [Page 22]
-
-Internet-Draft                    ck521                    December 2026
-
 
 A.3.  CM discriminant certificate of ck521r1
 
@@ -1270,6 +1281,15 @@ h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
    Staged proof (each stage independently re-checkable; cm_disc.py, then
    cm_ecm.py for the factorization, closed by cm_verify.py):
 
+
+
+
+
+Kahlo                      Expires 1 July 2027                 [Page 23]
+
+Internet-Draft                    ck521                    December 2026
+
+
    *  S0: form and SHA-256 gate -- -D equals 4p - t^2 from the published
       p, n and matches the digest above.
 
@@ -1281,14 +1301,6 @@ h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
 
    *  S3: ECM (GMP-ECM, staged B1) factors -D completely into q1 and q2;
       q1 is found at the t45 level.
-
-
-
-
-Kahlo                      Expires 1 July 2027                 [Page 23]
-
-Internet-Draft                    ck521                    December 2026
-
 
    *  S4: with -D fully factored, D_K is known exactly; -D squarefree
       and D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence
@@ -1327,24 +1339,17 @@ A.4.  Optional fast doubling via the incidental A = -3 isomorphism
    relationship (see Section 6.6); the isomorphism is an available
    benefit of a random A, not a chosen hook.
 
-   Two independent reference implementations (C and Go, CIOS Montgomery)
-   reproduce the base point G from (p, A, B); ECDH (shared-secret
-   agreement) and ECDSA (valid signature plus negative cases) pass.  The
-   reproducible vectors are in Appendix A.5.
-
-
-
-
-
-
-
-
 
 
 Kahlo                      Expires 1 July 2027                 [Page 24]
 
 Internet-Draft                    ck521                    December 2026
 
+
+   Two independent reference implementations (C and Go, CIOS Montgomery)
+   reproduce the base point G from (p, A, B); ECDH (shared-secret
+   agreement) and ECDSA (valid signature plus negative cases) pass.  The
+   reproducible vectors are in Appendix A.5.
 
 A.5.  Functional Test Vectors
 
@@ -1386,11 +1391,6 @@ A.6.  Implementation status
    card primitives through the standard APIs, with no software big-
    integer arithmetic in the applet and no change to any card operating
    system -- the deployment condition of Section 1.1.
-
-
-
-
-
 
 
 
