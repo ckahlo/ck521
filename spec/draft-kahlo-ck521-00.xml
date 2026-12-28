@@ -15,7 +15,7 @@
 
 <rfc ipr="trust200902" docName="draft-kahlo-ck521-00" category="info" submissionType="independent" tocInclude="true" sortRefs="true" symRefs="true">
   <front>
-    <title abbrev="ck521">ck521: A Rigid 521-bit Short-Weierstrass Elliptic Curve for Secure Elements</title>
+    <title abbrev="ck521">ck521: Rigid Generation of Short-Weierstrass Elliptic Curves for Secure Elements</title>
 
     <author initials="C." surname="Kahlo" fullname="Christian Kahlo">
       <organization>VX4.NET</organization>
@@ -25,7 +25,7 @@
       </address>
     </author>
 
-    <date year="2026" month="December" day="22"/>
+    <date year="2026" month="December" day="28"/>
 
     <area>Security</area>
     <workgroup>Independent Submission</workgroup>
@@ -36,20 +36,25 @@
 
 <?line 91?>
 
-<t>This document specifies ck521, a rigid elliptic curve in short-Weierstrass
-form over a 521-bit prime field, intended for use in secure elements and
-hardware accelerators that compute only short-Weierstrass arithmetic
-natively. ck521 treats structure-freeness (nothing-up-my-sleeve) as a single goal for
-every parameter, and chooses, per parameter, the mechanism that achieves it
-with the least residual designer freedom. The prime field p and the A coefficient are both derived from the constant pi
-through a single common nothing-up-my-sleeve seed (verifiable
+<t>This document specifies ck521, a rigid, deterministic procedure for generating
+elliptic curves in short-Weierstrass form over a prime field of a chosen size,
+for the deployment class that cannot use any other form: secure elements and hardware
+accelerators whose standard APIs expose short-Weierstrass arithmetic only. The
+procedure treats structure-freeness (nothing-up-my-sleeve) as a single goal for
+every parameter and chooses, per parameter, the mechanism that achieves it with
+the least residual designer freedom: the field prime p and the coefficient A
+are derived from the constant pi through one common seed (verifiable
 pseudo-randomness), because for either a minimal choice would reintroduce
-structure; the B
-coefficient is the minimal value satisfying a fully pre-committed acceptance
-predicate, which is both structure-free and maximally rigid against grinding.
-The final ck521r1 additionally has a prime-order quadratic twist (cofactor 1).
-The document gives the domain parameters, the complete generation and
-verification procedure, security considerations, and functional test vectors.</t>
+structure; the coefficient B is the minimal value satisfying a fully
+pre-committed acceptance predicate, which is both structure-free and maximally
+rigid against grinding. The predicate requires a prime group order, a
+prime-order quadratic twist, a large CM discriminant and n = 3 (mod 4). The
+procedure is normative; its free inputs are the field size and a published
+name tag. Appendix A gives ck521r1, a 521-bit curve produced by the procedure,
+as a worked and fully verified instance, with its domain parameters, proofs,
+functional test vectors and implementation status on commercial secure
+elements. Any other run under a different tag or size yields another curve
+with the same structural guarantees.</t>
 
 
 
@@ -62,21 +67,76 @@ verification procedure, security considerations, and functional test vectors.</t
   <middle>
 
 
-<?line 108?>
+<?line 113?>
 
 <section anchor="introduction"><name>Introduction</name>
 
-<t>ck521 is a 521-bit elliptic curve in short-Weierstrass form
-y^2 = x^3 + A*x + B over a prime field F_p. It targets secure elements (SEs)
-and their cryptographic accelerators, which in the relevant hardware compute
-short-Weierstrass arithmetic natively; Montgomery and (twisted) Edwards forms
-are therefore out of scope for this deployment class.</t>
+<t>ck521 is a procedure that generates elliptic curves in short-Weierstrass form
+y^2 = x^3 + A*x + B over a prime field F_p of a chosen bit length L. The
+instance in <xref target="instance"/> has L = 521.</t>
 
-<t>The curve combines three lineages deliberately: the field size of the
+<section anchor="why-weierstrass"><name>Why short-Weierstrass form: the secure-element constraint</name>
+
+<t>The deployment class this document serves is the secure element (SE) and its
+cryptographic accelerator, reached through the standard platform APIs -- Java
+Card, GlobalPlatform, the eUICC profile, the vendors' native crypto libraries.
+Those APIs expose elliptic-curve arithmetic as short-Weierstrass domain
+parameters (p, A, B, G, n, h) and nothing else: Montgomery and (twisted)
+Edwards curves have no entry point. The accelerator behind the API computes the
+short-Weierstrass group law in hardware; a different curve form would need a
+new native implementation inside the card operating system, and that means a
+new OS release with a new Common Criteria evaluation -- a path open only to
+the chip vendor, on the vendor's schedule, and closed to everyone who merely
+develops for the platform.</t>
+
+<t>Whoever has to work with these APIs, and cannot ship a re-certified operating
+system, therefore has exactly one lever: the domain parameters. A new curve is
+deployable on the installed base if, and only if, it is a short-Weierstrass
+curve the existing API accepts as explicit parameters. That is the design
+driver of this document. The 521-bit size is the largest the relevant
+accelerators handle natively (<xref target="impl-status"/> lists the platforms on which
+ck521r1 runs unmodified); the short-Weierstrass form is not a preference but
+the condition of being usable at all. Curves in other forms, whatever their
+merits elsewhere, are not candidates for this deployment class. Larger sizes
+(571 and 640 bits were evaluated) are within the procedure's scope and can be
+instantiated once accelerator support for them is established beyond a single
+vendor.</t>
+
+<t>The procedure combines three lineages deliberately: the field size of the
 521-bit NIST regime, the "nothing-up-my-sleeve" (NUMS) discipline associated
 with the Brainpool curves <xref target="RFC5639"/>, and the rigidity discipline advocated
 by the SafeCurves project <xref target="SafeCurves"/>.</t>
 
+</section>
+<section anchor="procedure-and-instance"><name>Procedure and instance</name>
+
+<t>This document has two layers, and keeps them apart:</t>
+
+<t><list style="symbols">
+  <t>The procedure (<xref target="generation"/>, <xref target="criteria"/>, <xref target="verification"/>) is normative.
+It fixes the seed construction, the hash, the derivation of p and A, the
+minimal-B search and the complete acceptance predicate. Its free inputs are
+the field size L and the name tag of <xref target="generation"/>; both <bcp14>MUST</bcp14> be published
+before the run.
+Every curve produced by the procedure from a published tag, and verified as
+in <xref target="verification"/>, has the structural properties this document claims:
+prime order with cofactor 1, a prime-order twist, a verifiably pseudo-random
+non-special prime, a large CM discriminant, n = 3 (mod 4), and no parameter
+with residual designer freedom.</t>
+  <t>ck521r1 (<xref target="instance"/>) is one curve produced by that procedure
+with L = 521. It is given in full -- parameters, proofs, certificates, test
+vectors, implementation status -- as the worked instance, and to show that parameters with all of the
+required properties exist and are found within a short search. It is not a
+claim that this particular curve must be the one adopted: a run under another
+tag yields another candidate with the same guarantees, and the choice
+between conforming instances is a deployment decision, not a property of the
+procedure.</t>
+</list></t>
+
+<t>Where the text below says "ck521" it means the procedure and every curve it
+produces; "ck521r1" means the instance.</t>
+
+</section>
 <section anchor="thesis"><name>The central thesis: one goal, the right mechanism per parameter</name>
 
 <t>Structure-freeness -- the "nothing-up-my-sleeve" (NUMS) property -- is the
@@ -138,10 +198,10 @@ and its anti-grinding half holds only under the pre-commitment condition of
 
 <t>ck521 is positioned as a long-term migration track, not a short-term drop-in.</t>
 
-<t>Applicability. The curve is built for secure elements and their accelerators --
-which is the design driver for the short-Weierstrass form -- but it is not
-limited to them: it runs equally on an IoT device's main CPU, a classical host,
-or a server. The SE accelerator shapes the form; the curve is general-purpose.</t>
+<t>Applicability. The curves are built for secure elements and their accelerators
+(<xref target="why-weierstrass"/>) but they are not limited to them: they run equally on an
+IoT device's main CPU, a classical host, or a server. The SE accelerator shapes
+the form; the curves are general-purpose.</t>
 
 <t>Role in migration. ck521 serves two roles while post-quantum schemes reach the
 field (which takes years, and is gated by deployment, not by the algorithms):
@@ -152,23 +212,6 @@ migration time. Standalone, it buys time against classical adversaries and
 within the pre-quantum window only -- it is not itself post-quantum (see
 <xref target="threat-model"/>). Independent review, including by national technical
 authorities, is explicitly invited.</t>
-
-</section>
-<section anchor="curve-status"><name>Curve status and identity</name>
-
-<t>This document specifies the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
-are derived from one common pi-seed, differing only by hash label, and B is
-minimal, under a contract rule that uses a single common seed for every
-parameter. All domain parameters, indices, test vectors and the base point
-below are the final curve's.</t>
-
-<t>An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
-override for the field prime (--pseed "CK521-p") and a twist whose largest
-prime factor was 518 bits (not itself prime). It is a valid curve but is
-superseded by the final curve specified here; it is referenced only where the
-scan log (<xref target="scan-log"/>) records its bounded search. The two derivations are
-cryptographically equivalent in kind; the final curve is preferred because it
-uses the single common seed and attains a prime-order twist.</t>
 
 </section>
 </section>
@@ -191,21 +234,24 @@ E and #E' = p + 1 + t its order.</t>
 </section>
 <section anchor="notation-and-encoding"><name>Notation and Encoding</name>
 
-<t>Field elements and scalars are integers in big-endian representation. For a
-521-bit field, an element is encoded in ceil(521/8) = 66 octets.</t>
+<t>Field elements and scalars are integers in big-endian representation. For an
+L-bit field, an element is encoded in ceil(L/8) octets (66 for L = 521).</t>
 
-<t>Point encoding follows <xref target="SEC1"/>: the uncompressed form is 0x04 || X || Y
-(133 octets); the compressed form is 0x02 or 0x03 (according to the parity of
-Y) followed by X (67 octets).</t>
+<t>Point encoding follows <xref target="SEC1"/>: the uncompressed form is 0x04 || X || Y; the
+compressed form is 0x02 or 0x03 (according to the parity of Y) followed by X
+(133 and 67 octets for L = 521).</t>
 
 </section>
-<section anchor="the-ck521-curve"><name>The ck521 Curve</name>
+<section anchor="the-ck521-generation-procedure"><name>The ck521 Generation Procedure</name>
 
 <section anchor="generation"><name>Generation procedure</name>
 
-<t>The curve is generated by a published, deterministic program (the reference
-implementation <spanx style="verb">curvegen521.py</spanx>; see <xref target="reproduction"/>). The same invocation
-reproduces p, i, A, B, n and G.</t>
+<t>A curve is generated by the following deterministic procedure (reference
+implementation <spanx style="verb">curvegen521.py</spanx>; see <xref target="reproduction"/>). The procedure takes two
+inputs, the field size L in bits and the name tag of step 1; everything else is
+fixed by this document. The same inputs reproduce p, i, A, B, n and G. The
+values quoted for the instance ck521r1 (<xref target="instance"/>) are those of L = 521 and
+tag ck521r1-20261210T2300Z.</t>
 
 <t><list style="numbers" type="1">
   <t>Seed. The common seed is seed = ASCII(name) || 0x00 || C, where C is the
@@ -215,11 +261,13 @@ re-implementation that truncates obtains a different, smaller C and thus a
 different curve. C is encoded as 64 octets, big-endian. The first 512
 fractional bits of pi end in ...b5470917; the next bit is 1, so C ends in
 ...b5470918 (values below).
-name = "ck521r1-20261210T2300Z": the curve name "ck521r1", a
-hyphen, and the fixed UTC timestamp 2026-12-10T23:00Z at which this curve
-was defined. The prefix binds the name and the moment to the curve and
-separates domains; the pi part is auditable. A changed timestamp yields a
-different seed and thus a different curve.  <vspace blankLines='1'/>
+name is the name tag: the curve name, a hyphen, and the UTC timestamp
+(YYYYMMDDThhmmZ) at which the curve is defined. The tag <bcp14>MUST</bcp14> be fixed and
+published before the search starts; it is the procedure's only free input.
+The prefix binds the name and the moment to the curve and separates domains;
+the pi part is auditable. A changed tag yields a different seed and thus a
+different curve. For the instance ck521r1 the tag is
+"ck521r1-20261210T2300Z" (defined 2026-12-10T23:00Z).  <vspace blankLines='1'/>
     <figure><artwork><![CDATA[
 C    = 243f6a8885a308d313198a2e03707344a4093822299f31d0082efa98ec4e6c89
        452821e638d01377be5466cf34e90c6cc0ac29b7c97c50dd3f84d5b5b5470918
@@ -231,14 +279,15 @@ SHA-256(seed) =
   <t>Hash primitive. H(label, i, j) = SHA-512( seed || label || i (8-byte,
 big-endian) || j (4-byte, big-endian) ), with blocks j = 0, 1, 2, ...
 concatenated until enough octets are produced. H(label, i) denotes the
-big-endian integer formed from the leading octets: 66 octets for label "P"
-and 74 octets (66 + 8) for label "A". Labels are single ASCII octets.</t>
-  <t>Field prime p. p is the first prime of the target size with p = 3 (mod 4),
+big-endian integer formed from the leading octets: ceil(L/8) octets for
+label "P" and ceil(L/8) + 8 octets for label "A" (66 and 74 for L = 521).
+Labels are single ASCII octets.</t>
+  <t>Field prime p. p is the first L-bit prime with p = 3 (mod 4),
 derived from the common seed of step 1 under hash label "P", so that p and
 A share one pi-seed and differ only by label. For i = 0, 1, 2, ... the
-candidate is v = H("P", i) with bit 520 set and the two least-significant
-bits set to 1 (so v = 3 mod 4); v is accepted if it then has exactly 521
-bits and is prime. The first qualifying prime
+candidate is v = H("P", i) with bit L - 1 set and the two least-significant
+bits set to 1 (so v = 3 mod 4); v is accepted if it then has exactly L
+bits and is prime. For ck521r1 the first qualifying prime
 occurs at p-search index 350. p is verifiably pseudo-random: not a
 special-form (e.g. Mersenne/Solinas) prime, and carrying no exploitable
 field structure.</t>
@@ -269,19 +318,21 @@ A*X = A*1 needs no multiplication -- as cheap as the x = 0 case would have
 been, but reached rigidly rather than by picking a small x.</t>
 </list></t>
 
-<t>Reference invocation (final ck521r1, generic common-seed path): <spanx style="verb">curvegen521.py
---prefix "ck521r1-20261210T2300Z" --constant pi --b-minimal
---twist-min-rem-bits 500 --emb-bound 100 --require-n3mod4</spanx> -- no --pseed and no
---p-fixed, so p and A both derive from the one common seed. (The earlier
-PROTOTYPE used the override path <spanx style="verb">--pseed "CK521-p" --abprefix
-"ck521r1-20261207T0010Z" --ab-constant pi --p-fixed --a-fixed --b-minimal ...</spanx>;
-see <xref target="curve-status"/>.)</t>
+<t>Reference invocation (L = 521): <spanx style="verb">curvegen521.py --prefix "&lt;name tag&gt;"
+--constant pi --b-minimal --twist-min-rem-bits 500 --emb-bound 100
+--require-n3mod4</spanx> -- no --pseed and no --p-fixed, so p and A both derive from
+the one common seed. For ck521r1 the tag is "ck521r1-20261210T2300Z". The
+twist floor of the fallback rule scales with L (500 bits for L = 521, that is
+L - 21). (The earlier PROTOTYPE used the
+override path <spanx style="verb">--pseed "CK521-p" --abprefix "ck521r1-20261207T0010Z"
+--ab-constant pi --p-fixed --a-fixed --b-minimal ...</spanx>; see <xref target="curve-status"/>.)</t>
 
 </section>
 <section anchor="criteria"><name>Acceptance predicate</name>
 
 <t>B (and hence the curve) is accepted if and only if ALL of the following hold.
-This list is normative and is the predicate referenced by <xref target="predicate-binding"/>:</t>
+This list is normative for every run of the procedure and is the predicate
+referenced by <xref target="predicate-binding"/>:</t>
 
 <t><list style="symbols">
   <t>the group order #E is prime (so n = #E and the cofactor h = 1), proven (not merely
@@ -317,54 +368,17 @@ split-l ideal of order &lt;= 2,000,000; and the -D square check uses trial
 division up to 10^8.</t>
 
 </section>
-<section anchor="parameters"><name>Domain parameters</name>
-
-<t>The normative domain parameters of the final ck521r1 (tag
-ck521r1-20261210T2300Z). All values hexadecimal, big-endian.</t>
-
-<figure><artwork><![CDATA[
-p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
-       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
-     (521 bit, p = 3 mod 4; verifiably pseudo-random, no special form)
-
-A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c1933c
-       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa7087407d
-     (A = H("A", 49117) mod p; incidentally F_p-isomorphic to an A=-3 curve)
-
-B  = 0xbfde   (= 49118, minimal; B-search index i = 49117)
-
-G  = (X, Y), compressed prefix 0x02 (Y even):
-X  = 0x1
-Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839beadc7d
-       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f32c
-
-n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
-       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35410f
-     (521 bit, prime, n = 3 mod 4)
-
-h  = 1
-]]></artwork></figure>
-
-<t>Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit). The final ck521r1 thus
-has both a prime-order group E and a prime-order twist E' -- the twist-security
-ideal (see <xref target="twist"/>, <xref target="prime-twist"/>), not merely a large-prime-factor twist.</t>
-
-<t>The curve's formal short name is ck521r1 (lower-case, following the Brainpool
-convention, e.g. brainpoolP512r1). Its object identifier is assigned under
-VX4.NET's private enterprise arc 1.3.6.1.4.1.35142; the specific leaf is
-to be defined (TODO: fix the OID leaf under that arc and record it here).</t>
-
-</section>
 </section>
 <section anchor="verification"><name>Verification</name>
 
-<t>An independent party re-derives and checks ck521 as follows (reference:
-<spanx style="verb">verify521.py</spanx> and <spanx style="verb">order_proof.py</spanx>, <xref target="reproduction"/>):</t>
+<t>An independent party re-derives and checks a curve produced by the procedure
+as follows (reference: <spanx style="verb">verify521.py</spanx> and <spanx style="verb">order_proof.py</spanx>, <xref target="reproduction"/>);
+the values in parentheses are ck521r1's:</t>
 
 <t><list style="numbers" type="1">
-  <t>Re-run the generation procedure of <xref target="generation"/> from the published seed
-and confirm that it yields exactly p, A, B and G above (p at p-index 350,
-the curve at search index i = 49117).</t>
+  <t>Re-run the generation procedure of <xref target="generation"/> from the published tag
+and confirm that it yields exactly the published p, A, B and G (for ck521r1:
+p at p-index 350, the curve at search index i = 49117).</t>
   <t>Confirm the field prime p is prime -- proven, not merely probable
 (APR-CL, e.g. PARI <spanx style="verb">isprime</spanx>; or the published ECPP certificate,
 <xref target="order-proof"/>) -- 521-bit, with p = 3 (mod 4).</t>
@@ -417,7 +431,7 @@ of the relation #E + #E' = 2p + 2.</t>
 
 <t>Primality of p, n and #E' is proven by APR-CL (steps 2 and 5) and,
 independently, by ECPP certificates <xref target="GoldwasserKilian1986"/> <xref target="AtkinMorain1993"/>
-published with the parameters (<spanx style="verb">params/ck521r1-ecpp.json</spanx>; generated with PARI
+published with the parameters (for ck521r1: <spanx style="verb">params/ck521r1-ecpp.json</spanx>; generated with PARI
 <spanx style="verb">primecert</spanx>, reference <spanx style="verb">ecpp_cert.py</spanx>). A certificate is a chain of steps
 (N, t, s, a, (x, y)). With m = N + 1 - t, q = m / s,
 b = y^2 - x^3 - a*x (mod N) and P = (x, y), a step is accepted if all of the
@@ -452,7 +466,7 @@ check this section.</t>
 able to tell, for every security statement, which tier it is:</t>
 
 <t><list style="symbols">
-  <t>Proof: proven facts about the curve -- the field prime p prime (by APR-CL
+  <t>Proof: proven facts about the instance -- the field prime p prime (by APR-CL
 and by a published ECPP certificate, not merely a probable prime), #E = n
 by the order proof of <xref target="order-proof"/>, n prime (cofactor 1), the twist prime
 (cofactor 1), the endomorphism verification by ideal-order testing
@@ -494,76 +508,21 @@ invariant, and the endomorphism structure is verified by ideal-order testing
 <section anchor="disc"><name>On the discriminant and the CM claim</name>
 
 <t>Let t = p + 1 - n be the trace of Frobenius and -D = 4p - t^2 the
-CM-discriminant-derived value (a 523-bit integer). -D has since been fully
-factored (ECM; see <xref target="reproduction"/>, <xref target="cm-cert"/>): -D = q1 * q2 with q1
+CM-discriminant-derived value (for ck521r1 a 523-bit integer). For ck521r1, -D
+has been fully factored (ECM; see <xref target="reproduction"/>, <xref target="cm-cert"/>): -D = q1 * q2 with q1
 (141-bit) and q2 (382-bit) both proven prime (APR-CL) and distinct. Therefore
 -D is squarefree. Because D = t^2 - 4p = 1 (mod 4), the field discriminant is
 D_K = D (conductor f = 1), so the Frobenius order Z[pi] equals the maximal
 order O_K of the imaginary quadratic field K = Q(sqrt(D)). The class-group
 ideal-order test of <xref target="criteria"/>, applied in Cl(D_K), gives h(O_K) &gt; 10^7.</t>
 
-<t>ck521 therefore does make the strong endomorphism statement: the CM field has
-class number far above any small-discriminant CM case, and -D is squarefree and
-D fundamental -- a proof (Tier 1, <xref target="tiers"/>), no longer only the class-number-1
-acceptance predicate. The complete values (p, n, t, -D, its SHA-256, the
-factorization, D_K, and the staged proof S0-S4) are recorded in <xref target="cm-cert"/> and
-must survive into any derived specification.</t>
-
-</section>
-<section anchor="cm-cert"><name>CM discriminant certificate</name>
-
-<t>This records, in full, the values behind the CM claim of <xref target="disc"/> and the
-verification step 6 of <xref target="verification"/>. All integers are exact; a reviewer
-reproduces them with <spanx style="verb">cm_disc.py</spanx> / <spanx style="verb">cm_ecm.py</spanx> / <spanx style="verb">cm_verify.py</spanx>
-(<xref target="reproduction"/>) from the published p and n.</t>
-
-<t>Definitions: t = p + 1 - n (trace of Frobenius, negative); -D = 4p - t^2 &gt; 0
-(so D = t^2 - 4p &lt; 0 is the Frobenius discriminant); q1, q2 the prime factors
-of -D; D_K the fundamental field discriminant; h(O_K) the class number of the
-maximal order.</t>
-
-<figure><artwork><![CDATA[
-t   = -2249901430133498608561399766088457679642948279137490120261917364024008242286715
-
--D  = 4p - t^2   (523-bit, 158 decimal digits, -D = 3 (mod 8))
-    = 21702317519997918364497960125375055085835802048958944913819754661007997099876184692182901256895448445925831641248084530626868879850548188760159095063787710259
-
-SHA-256(decimal -D) =
-    87d1707a692a04380847ec5450f38888f65a3d5129053c899279fed705a6ac6a
-
--D  = q1 * q2   (ECM, fully factored; q1 != q2 -> -D squarefree)
-
-q1  = 2608230203984878537154340490371394864758449
-      (43 digits, 141-bit, prime -- APR-CL)
-
-q2  = 8320706311444792859946543715741991075962869374366542174199393416149599306363122460011055157360833393118791349478691
-      (115 digits, 382-bit, prime -- APR-CL)
-
-D = 1 (mod 4)   ->  D_K = D, conductor f = 1   ->  Z[pi] = O_K (maximal order)
-h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
-]]></artwork></figure>
-
-<t>Staged proof (each stage independently re-checkable; <spanx style="verb">cm_disc.py</spanx>, then
-<spanx style="verb">cm_ecm.py</spanx> for the factorization, closed by <spanx style="verb">cm_verify.py</spanx>):</t>
-
-<t><list style="symbols">
-  <t>S0: form and SHA-256 gate -- -D equals 4p - t^2 from the published p, n and
-matches the digest above.</t>
-  <t>S1: bounded trial division (to 2^32) finds no factor, so |D_K| &gt; 2^32;
-by Watkins <xref target="Watkins2004"/> this already gives h(O_K) &gt; 100.</t>
-  <t>S2: ideal-order test in the class group (test prime l = 5) exhibits an ideal
-of order &gt; 10^7, so h(Z[pi]) &gt; 10^7.</t>
-  <t>S3: ECM (GMP-ECM, staged B1) factors -D completely into q1 and q2; q1 is
-found at the t45 level.</t>
-  <t>S4: with -D fully factored, D_K is known exactly; -D squarefree and
-D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence Z[pi] = O_K,
-and
-the ideal-order test in Cl(D_K) confirms h(O_K) &gt; 10^7 -- the proof.</t>
-</list></t>
-
-<t>The claim level is Tier 1 (<xref target="tiers"/>): a proof, resting only on the published
-p and n, the exhibited factorization (checkable by one multiplication), APR-CL
-primality of q1 and q2, and the ideal-order computation.</t>
+<t>ck521r1 therefore does make the strong endomorphism statement: the CM field
+has class number far above any small-discriminant CM case, and -D is squarefree
+and D fundamental -- a proof (Tier 1, <xref target="tiers"/>), no longer only the
+class-number-1 acceptance predicate. The complete values (p, n, t, -D, its
+SHA-256, the factorization, D_K, and the staged proof S0-S4) are recorded in
+<xref target="cm-cert"/>. Every instance of the procedure carries the same statement at the
+predicate level and needs its own certificate for the proof level.</t>
 
 </section>
 <section anchor="hedge"><name>Rigidity as a hedge against an unknown attack</name>
@@ -800,41 +759,6 @@ one point where the final curve strictly improves on the prototype.</t>
 </section>
 </section>
 </section>
-<section anchor="test-vectors"><name>Functional Test Vectors</name>
-
-<t>The following vectors are informative and belong to the final ck521r1. They
-were produced by the reference tool <spanx style="verb">curvetests.py</spanx> with label "minimal-b".
-Scalars are derived deterministically: scalar = (SHA-512("CK-KAT/" || role ||
-"/" || label) mod (n - 1)) + 1, hash output read big-endian, with role "d"
-and "k" (ECDSA) and "ecdh-a" and "ecdh-b" (the two ECDH private scalars), so
-the vectors are reproducible across implementations; the ECDSA
-nonce is therefore deterministic but is NOT RFC 6979 <xref target="RFC6979"/>. These vectors
-check group operation, not nonce-generation conformance.</t>
-
-<t>Message (UTF-8): "ck521 functional test vector"
-Signature hash: SHA-512.</t>
-
-<figure><artwork><![CDATA[
-ECDSA:
-  d  = 0x268c62f077d3cbd0ed5dd743bc9ce249200a5ad754bcec1a881a34acbea4a846
-         09d62ca0c01f14fbad4c103d2da5002f4cdf2cebdf65dfcc8c1a75e2f553f8a3
-  Qx = 0x4ba015418949659cc96ad4cd7ecea25197ae2b60febb0280fda4c4cb429d510f
-         3343e41cc32c66edc9ba6e41c08f8a0ba952b2c85d154296c55428433667ed1057
-  Qy = 0x18845e5df8ebcd874f1b4244500db06e3a3e310d0bad98ae9bc56fa14a5c4bd59
-         3cd92fc9e51a1590baed3847578064d3fff1f31dd4dd30f31b2a84133bd68de2a2
-  k  = 0xfe6d55795b7c30b06e1991f8b84c2d0a2fb668b05429491c2ba4eec0ec2b51e3
-         1d2481c7b69a5ccc7f3e7f6e24f112a0e08149fead570cf240b00f90b6c9cc5e
-  r  = 0x7a8a25d52c8f8f37bc7b3a727ee95b15d1a63fda2788dd3846498ff029c867ab
-         e524067e9f8dd846182d4f1efb2ce1b67d92d0a84c5e183c0554e5130070967a2a
-  s  = 0x4440f4377606b0eb30bc1ec1fbd522479fae821e67cf42289a106578818e90be
-         8b562e384c456c559eebe7bf96852185cdc52d4a2864b9981b05f1c277116a50aa
-
-ECDH (shared x-coordinate):
-  x  = 0x1bad41ed84bdabdeb50f1c8a8289373b224e65ac7d52ad774e6cb8448b2e6641
-         99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db2475eab
-]]></artwork></figure>
-
-</section>
 <section anchor="implementation"><name>Implementation considerations</name>
 
 <t>Because p is verifiably pseudo-random and not a special-form prime
@@ -858,142 +782,23 @@ verification anchor. Typical hardware mappings: x86-64 CIOS with MULX + ADCX/ADO
 MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
 (C/Rust) or math/bits (Go).</t>
 
-<section anchor="iso-neg3"><name>Optional fast doubling via the incidental A = -3 isomorphism</name>
-
-<t>Many secure-element accelerators -- and the NIST prime curves, which all fix
-A = -3 -- exploit the A = -3 point-doubling shortcut: in Jacobian coordinates
-the doubling term 3*X^2 + A*Z^4 collapses to 3*(X - Z^2)*(X + Z^2), saving work
-per doubling. ck521r1 does NOT set A = -3 (A is verifiably pseudo-random; see
-<xref target="thesis"/>), but A/(-3) is a quadratic residue mod p, so the curve is
-F_p-isomorphic to a curve with coefficient -3: because p = 3 (mod 4) a quadratic
-residue is also a fourth power, so there is u with u^4 = -3/A, and the map
-(x, y) -&gt; (u^2*x, u^3*y) carries E onto y^2 = x^3 - 3*x + B'' with B'' = B*u^6
-(so A'' = A*u^4 = -3). (Numerically verified for ck521r1.)</t>
-
-<t>An implementation <bcp14>MAY</bcp14> therefore run its inner doubling on the A = -3 model --
-transform the input point once, compute with the A = -3 shortcut, transform the
-result back -- to obtain the accelerator's fast-doubling path. This is an
-<bcp14>OPTIONAL</bcp14> efficiency choice and a private implementation detail: it changes
-nothing on the wire and nothing about the specified curve. The domain
-parameters, encodings and test vectors remain those of ck521r1 with A as given
-in <xref target="parameters"/>; implementations that do not use the transform compute with
-the generic A directly. The security posture is unaffected -- A remains
-verifiably pseudo-random and is not selected for this relationship (see
-<xref target="field-structure"/>); the isomorphism is an available benefit of a random A,
-not a chosen hook.</t>
-
-<t>Two independent reference implementations (C and Go, CIOS Montgomery) reproduce
-the base point G from (p, A, B); ECDH (shared-secret agreement) and ECDSA (valid
-signature plus negative cases) pass. The reproducible vectors are in
-<xref target="test-vectors"/>.</t>
-
-</section>
-<section anchor="impl-status"><name>Implementation status</name>
-
-<t>Beyond the C and Go reference implementations, ck521r1 has been exercised on a
-range of commercial secure elements using only native card primitives, with no
-software big-integer arithmetic in the applet.</t>
-
-<t>On Java Card it was supplied as explicit domain parameters and exercised with
-on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
-<xref target="test-vectors"/> reproduced on the card. Point decompression is not offered by
-the Java Card EC APIs; where a card performs it through the RSA engine (a
-modular exponentiation with modulus p padded in front to the key length, the
-shortest usable modulus being 528-bit since p is 66 bytes), the Note names the
-RSA key used.</t>
-
-<texttable>
-      <ttcol align='left'>Platform</ttcol>
-      <ttcol align='left'>Result</ttcol>
-      <ttcol align='left'>Note</ttcol>
-      <c>NXP P71 D321</c>
-      <c>pass</c>
-      <c>private key, 528-bit</c>
-      <c>NXP P60</c>
-      <c>pass</c>
-      <c>&#160;</c>
-      <c>Galaxy Watch 4, NXP SN220</c>
-      <c>pass</c>
-      <c>public key, 528-bit</c>
-      <c>Galaxy S23, NXP SN220</c>
-      <c>pass</c>
-      <c>public key</c>
-      <c>Galaxy Watch 6, NXP eSE</c>
-      <c>pass</c>
-      <c>public key</c>
-      <c>Galaxy Watch Ultra 7, NXP SN220</c>
-      <c>pass</c>
-      <c>public key</c>
-      <c>Galaxy S24, Samsung eSE</c>
-      <c>pass</c>
-      <c>DH_PLAIN_XY returns x || y without leading 0x04</c>
-      <c>Galaxy Tab Active 3, Samsung eSE</c>
-      <c>pass</c>
-      <c>&#160;</c>
-      <c>IDEMIA ID-One Cosmo v9.2, Infineon SLC52</c>
-      <c>pass</c>
-      <c>&#160;</c>
-      <c>THOTH T101, TMC THD89</c>
-      <c>pass</c>
-      <c>&#160;</c>
-      <c>Thales eUICC</c>
-      <c>pass</c>
-      <c>&#160;</c>
-      <c>Thales eUICC, STMicro ST33</c>
-      <c>pass</c>
-      <c>DH_PLAIN_XY returns x only</c>
-      <c>Lenovo pluggable eSIM, Thales eUICC</c>
-      <c>pass</c>
-      <c>&#160;</c>
-      <c>G+D eUICC, Infineon</c>
-      <c>pass</c>
-      <c>DH_PLAIN_XY not available; private key, 528-bit</c>
-      <c>G+D eUICC test sample, Infineon</c>
-      <c>pass</c>
-      <c>private key, 528-bit</c>
-      <c>NFC ring, Infineon</c>
-      <c>pass</c>
-      <c>DH_PLAIN_XY not available; one short-form DER length</c>
-      <c>NXP SE051P2</c>
-      <c>pass</c>
-      <c>private key, 528-bit</c>
-      <c>Infineon SLJ52GCA150</c>
-      <c>not supported</c>
-      <c>no 521-bit EC keys (NO_SUCH_ALGORITHM)</c>
-      <c>ZeitControl BasicCard ZC7.6 D, NXP P5CD081</c>
-      <c>pass</c>
-      <c>ck521r1 as a custom EC-p curve (not Java Card)</c>
-</texttable>
-
-<t>Seventeen of the eighteen Java Card platforms run ck521r1; the Infineon
-SLJ52GCA150 exposes no 521-bit prime-field EC. On the platforms that ran it,
-ECDH rejected invalid inputs -- points off the curve, a coordinate x &gt;= p, the
-all-zero point, and wrong-length input. The deviations noted are confined to
-optional features (the ALG_EC_SVDP_DH_PLAIN_XY output format and one short-form
-DER length) and are observed behaviour of the specific cards tested, not
-properties of the vendors' other products.</t>
-
-<t>Taken together, this shows ck521r1 is implementable on a broad set of commercial
-secure elements using native short-Weierstrass primitives, consistent with the
-deployment class of <xref target="thesis"/>.</t>
-
-</section>
 </section>
 <section anchor="iana-considerations"><name>IANA Considerations</name>
 
-<t>This document has no IANA actions. An object identifier for ck521r1 is assigned
+<t>This document has no IANA actions. An object identifier for the instance ck521r1 is assigned
 under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142 (specific leaf to be
 defined; see <xref target="parameters"/>) and is out of scope for IANA.</t>
 
 </section>
 <section anchor="security-considerations-summary"><name>Security Considerations Summary</name>
 
-<t>ck521 provides a conservative, rigid, structure-free 521-bit curve with a
-prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1.
-Its assurance rests on the verified structural properties of <xref target="criteria"/>, on
-the pre-commitment condition of <xref target="predicate-binding"/>, and on independent
-verification (<xref target="verification"/>); not on the absence of a currently known
-attack.</t>
+<t>ck521 produces conservative, rigid, structure-free 521-bit curves with a
+prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1;
+ck521r1 is one such curve, fully verified. The assurance rests on the
+structural properties of <xref target="criteria"/>, which every conforming run must meet,
+on the pre-commitment condition of <xref target="predicate-binding"/>, and on independent
+verification of each instance (<xref target="verification"/>); not on the absence of a
+currently known attack.</t>
 
 </section>
 
@@ -1028,7 +833,6 @@ attack.</t>
 </reference>
 
 
-
 <reference anchor="RFC2119">
   <front>
     <title>Key words for use in RFCs to Indicate Requirement Levels</title>
@@ -1042,7 +846,6 @@ attack.</t>
   <seriesInfo name="RFC" value="2119"/>
   <seriesInfo name="DOI" value="10.17487/RFC2119"/>
 </reference>
-
 <reference anchor="RFC8174">
   <front>
     <title>Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words</title>
@@ -1065,7 +868,6 @@ attack.</t>
 
 
 
-
 <reference anchor="RFC5639">
   <front>
     <title>Elliptic Curve Cryptography (ECC) Brainpool Standard Curves and Curve Generation</title>
@@ -1079,7 +881,6 @@ attack.</t>
   <seriesInfo name="RFC" value="5639"/>
   <seriesInfo name="DOI" value="10.17487/RFC5639"/>
 </reference>
-
 <reference anchor="RFC6979">
   <front>
     <title>Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)</title>
@@ -1174,8 +975,286 @@ attack.</t>
 </references>
 
 
-<?line 963?>
+<?line 813?>
 
+<section anchor="instance"><name>The Instance ck521r1</name>
+
+<t>This appendix gives one curve produced by the procedure of <xref target="generation"/> with
+L = 521 and tag ck521r1-20261210T2300Z, in full: identity, domain parameters,
+the CM discriminant certificate, the optional A = -3 isomorphism, functional
+test vectors, implementation status, the prototype's scan log and the
+Montgomery constants. Nothing in it is normative for the procedure; another
+run yields another instance with its own appendix of this form.</t>
+
+<section anchor="curve-status"><name>Curve status and identity</name>
+
+<t>The instance specified here is the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
+are derived from one common pi-seed, differing only by hash label, and B is
+minimal, under a contract rule that uses a single common seed for every
+parameter. All domain parameters, indices, test vectors and the base point
+below are the final curve's.</t>
+
+<t>An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
+override for the field prime (--pseed "CK521-p") and a twist whose largest
+prime factor was 518 bits (not itself prime). It is a valid curve but is
+superseded by the final curve specified here; it is referenced only where the
+scan log (<xref target="scan-log"/>) records its bounded search. The two derivations are
+cryptographically equivalent in kind; the final curve is preferred because it
+uses the single common seed and attains a prime-order twist.</t>
+
+</section>
+<section anchor="parameters"><name>Domain parameters</name>
+
+<t>The domain parameters of ck521r1 (tag ck521r1-20261210T2300Z), as produced by
+the procedure of <xref target="generation"/>. All values hexadecimal, big-endian.</t>
+
+<figure><artwork><![CDATA[
+p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
+       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
+     (521 bit, p = 3 mod 4; verifiably pseudo-random, no special form)
+
+A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c1933c
+       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa7087407d
+     (A = H("A", 49117) mod p; incidentally F_p-isomorphic to an A=-3 curve)
+
+B  = 0xbfde   (= 49118, minimal; B-search index i = 49117)
+
+G  = (X, Y), compressed prefix 0x02 (Y even):
+X  = 0x1
+Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839beadc7d
+       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f32c
+
+n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
+       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35410f
+     (521 bit, prime, n = 3 mod 4)
+
+h  = 1
+]]></artwork></figure>
+
+<t>Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit). The final ck521r1 thus
+has both a prime-order group E and a prime-order twist E' -- the twist-security
+ideal (see <xref target="twist"/>, <xref target="prime-twist"/>), not merely a large-prime-factor twist.</t>
+
+<t>The curve's formal short name is ck521r1 (lower-case, following the Brainpool
+convention, e.g. brainpoolP512r1). Its object identifier is assigned under
+VX4.NET's private enterprise arc 1.3.6.1.4.1.35142; the specific leaf is
+to be defined (TODO: fix the OID leaf under that arc and record it here).</t>
+
+</section>
+<section anchor="cm-cert"><name>CM discriminant certificate of ck521r1</name>
+
+<t>This records, in full, the values behind the CM claim of <xref target="disc"/> for the
+instance ck521r1 and the verification step 6 of <xref target="verification"/>. Every other
+run of the procedure needs its own certificate of the same form. All integers are exact; a reviewer
+reproduces them with <spanx style="verb">cm_disc.py</spanx> / <spanx style="verb">cm_ecm.py</spanx> / <spanx style="verb">cm_verify.py</spanx>
+(<xref target="reproduction"/>) from the published p and n.</t>
+
+<t>Definitions: t = p + 1 - n (trace of Frobenius, negative); -D = 4p - t^2 &gt; 0
+(so D = t^2 - 4p &lt; 0 is the Frobenius discriminant); q1, q2 the prime factors
+of -D; D_K the fundamental field discriminant; h(O_K) the class number of the
+maximal order.</t>
+
+<figure><artwork><![CDATA[
+t   = -2249901430133498608561399766088457679642948279137490120261917364024008242286715
+
+-D  = 4p - t^2   (523-bit, 158 decimal digits, -D = 3 (mod 8))
+    = 21702317519997918364497960125375055085835802048958944913819754661007997099876184692182901256895448445925831641248084530626868879850548188760159095063787710259
+
+SHA-256(decimal -D) =
+    87d1707a692a04380847ec5450f38888f65a3d5129053c899279fed705a6ac6a
+
+-D  = q1 * q2   (ECM, fully factored; q1 != q2 -> -D squarefree)
+
+q1  = 2608230203984878537154340490371394864758449
+      (43 digits, 141-bit, prime -- APR-CL)
+
+q2  = 8320706311444792859946543715741991075962869374366542174199393416149599306363122460011055157360833393118791349478691
+      (115 digits, 382-bit, prime -- APR-CL)
+
+D = 1 (mod 4)   ->  D_K = D, conductor f = 1   ->  Z[pi] = O_K (maximal order)
+h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
+]]></artwork></figure>
+
+<t>Staged proof (each stage independently re-checkable; <spanx style="verb">cm_disc.py</spanx>, then
+<spanx style="verb">cm_ecm.py</spanx> for the factorization, closed by <spanx style="verb">cm_verify.py</spanx>):</t>
+
+<t><list style="symbols">
+  <t>S0: form and SHA-256 gate -- -D equals 4p - t^2 from the published p, n and
+matches the digest above.</t>
+  <t>S1: bounded trial division (to 2^32) finds no factor, so |D_K| &gt; 2^32;
+by Watkins <xref target="Watkins2004"/> this already gives h(O_K) &gt; 100.</t>
+  <t>S2: ideal-order test in the class group (test prime l = 5) exhibits an ideal
+of order &gt; 10^7, so h(Z[pi]) &gt; 10^7.</t>
+  <t>S3: ECM (GMP-ECM, staged B1) factors -D completely into q1 and q2; q1 is
+found at the t45 level.</t>
+  <t>S4: with -D fully factored, D_K is known exactly; -D squarefree and
+D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence Z[pi] = O_K,
+and
+the ideal-order test in Cl(D_K) confirms h(O_K) &gt; 10^7 -- the proof.</t>
+</list></t>
+
+<t>The claim level is Tier 1 (<xref target="tiers"/>): a proof, resting only on the published
+p and n, the exhibited factorization (checkable by one multiplication), APR-CL
+primality of q1 and q2, and the ideal-order computation.</t>
+
+</section>
+<section anchor="iso-neg3"><name>Optional fast doubling via the incidental A = -3 isomorphism</name>
+
+<t>Many secure-element accelerators -- and the NIST prime curves, which all fix
+A = -3 -- exploit the A = -3 point-doubling shortcut: in Jacobian coordinates
+the doubling term 3*X^2 + A*Z^4 collapses to 3*(X - Z^2)*(X + Z^2), saving work
+per doubling. ck521r1 does NOT set A = -3 (A is verifiably pseudo-random; see
+<xref target="thesis"/>), but A/(-3) is a quadratic residue mod p, so the curve is
+F_p-isomorphic to a curve with coefficient -3: because p = 3 (mod 4) a quadratic
+residue is also a fourth power, so there is u with u^4 = -3/A, and the map
+(x, y) -&gt; (u^2*x, u^3*y) carries E onto y^2 = x^3 - 3*x + B'' with B'' = B*u^6
+(so A'' = A*u^4 = -3). (Numerically verified for ck521r1.)</t>
+
+<t>An implementation <bcp14>MAY</bcp14> therefore run its inner doubling on the A = -3 model --
+transform the input point once, compute with the A = -3 shortcut, transform the
+result back -- to obtain the accelerator's fast-doubling path. This is an
+<bcp14>OPTIONAL</bcp14> efficiency choice and a private implementation detail: it changes
+nothing on the wire and nothing about the specified curve. The domain
+parameters, encodings and test vectors remain those of ck521r1 with A as given
+in <xref target="parameters"/>; implementations that do not use the transform compute with
+the generic A directly. The security posture is unaffected -- A remains
+verifiably pseudo-random and is not selected for this relationship (see
+<xref target="field-structure"/>); the isomorphism is an available benefit of a random A,
+not a chosen hook.</t>
+
+<t>Two independent reference implementations (C and Go, CIOS Montgomery) reproduce
+the base point G from (p, A, B); ECDH (shared-secret agreement) and ECDSA (valid
+signature plus negative cases) pass. The reproducible vectors are in
+<xref target="test-vectors"/>.</t>
+
+</section>
+<section anchor="test-vectors"><name>Functional Test Vectors</name>
+
+<t>The following vectors are informative and belong to the final ck521r1. They
+were produced by the reference tool <spanx style="verb">curvetests.py</spanx> with label "minimal-b".
+Scalars are derived deterministically: scalar = (SHA-512("CK-KAT/" || role ||
+"/" || label) mod (n - 1)) + 1, hash output read big-endian, with role "d"
+and "k" (ECDSA) and "ecdh-a" and "ecdh-b" (the two ECDH private scalars), so
+the vectors are reproducible across implementations; the ECDSA
+nonce is therefore deterministic but is NOT RFC 6979 <xref target="RFC6979"/>. These vectors
+check group operation, not nonce-generation conformance.</t>
+
+<t>Message (UTF-8): "ck521 functional test vector"
+Signature hash: SHA-512.</t>
+
+<figure><artwork><![CDATA[
+ECDSA:
+  d  = 0x268c62f077d3cbd0ed5dd743bc9ce249200a5ad754bcec1a881a34acbea4a846
+         09d62ca0c01f14fbad4c103d2da5002f4cdf2cebdf65dfcc8c1a75e2f553f8a3
+  Qx = 0x4ba015418949659cc96ad4cd7ecea25197ae2b60febb0280fda4c4cb429d510f
+         3343e41cc32c66edc9ba6e41c08f8a0ba952b2c85d154296c55428433667ed1057
+  Qy = 0x18845e5df8ebcd874f1b4244500db06e3a3e310d0bad98ae9bc56fa14a5c4bd59
+         3cd92fc9e51a1590baed3847578064d3fff1f31dd4dd30f31b2a84133bd68de2a2
+  k  = 0xfe6d55795b7c30b06e1991f8b84c2d0a2fb668b05429491c2ba4eec0ec2b51e3
+         1d2481c7b69a5ccc7f3e7f6e24f112a0e08149fead570cf240b00f90b6c9cc5e
+  r  = 0x7a8a25d52c8f8f37bc7b3a727ee95b15d1a63fda2788dd3846498ff029c867ab
+         e524067e9f8dd846182d4f1efb2ce1b67d92d0a84c5e183c0554e5130070967a2a
+  s  = 0x4440f4377606b0eb30bc1ec1fbd522479fae821e67cf42289a106578818e90be
+         8b562e384c456c559eebe7bf96852185cdc52d4a2864b9981b05f1c277116a50aa
+
+ECDH (shared x-coordinate):
+  x  = 0x1bad41ed84bdabdeb50f1c8a8289373b224e65ac7d52ad774e6cb8448b2e6641
+         99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db2475eab
+]]></artwork></figure>
+
+</section>
+<section anchor="impl-status"><name>Implementation status</name>
+
+<t>Beyond the C and Go reference implementations, ck521r1 has been exercised on a
+range of commercial secure elements using only native card primitives through
+the standard APIs, with no software big-integer arithmetic in the applet and no
+change to any card operating system -- the deployment condition of
+<xref target="why-weierstrass"/>.</t>
+
+<t>On Java Card it was supplied as explicit domain parameters and exercised with
+on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
+<xref target="test-vectors"/> reproduced on the card. Point decompression is not offered by
+the Java Card EC APIs; where a card performs it through the RSA engine (a
+modular exponentiation with modulus p padded in front to the key length, the
+shortest usable modulus being 528-bit since p is 66 bytes), the Note names the
+RSA key used.</t>
+
+<texttable>
+      <ttcol align='left'>Platform</ttcol>
+      <ttcol align='left'>Result</ttcol>
+      <ttcol align='left'>Note</ttcol>
+      <c>NXP P71 D321</c>
+      <c>pass</c>
+      <c>private key, 528-bit</c>
+      <c>NXP P60</c>
+      <c>pass</c>
+      <c>&#160;</c>
+      <c>Galaxy Watch 4, NXP SN220</c>
+      <c>pass</c>
+      <c>public key, 528-bit</c>
+      <c>Galaxy S23, NXP SN220</c>
+      <c>pass</c>
+      <c>public key</c>
+      <c>Galaxy Watch 6, NXP eSE</c>
+      <c>pass</c>
+      <c>public key</c>
+      <c>Galaxy Watch Ultra 7, NXP SN220</c>
+      <c>pass</c>
+      <c>public key</c>
+      <c>Galaxy S24, Samsung eSE</c>
+      <c>pass</c>
+      <c>DH_PLAIN_XY returns x || y without leading 0x04</c>
+      <c>Galaxy Tab Active 3, Samsung eSE</c>
+      <c>pass</c>
+      <c>&#160;</c>
+      <c>IDEMIA ID-One Cosmo v9.2, Infineon SLC52</c>
+      <c>pass</c>
+      <c>&#160;</c>
+      <c>THOTH T101, TMC THD89</c>
+      <c>pass</c>
+      <c>&#160;</c>
+      <c>Thales eUICC</c>
+      <c>pass</c>
+      <c>&#160;</c>
+      <c>Thales eUICC, STMicro ST33</c>
+      <c>pass</c>
+      <c>DH_PLAIN_XY returns x only</c>
+      <c>Lenovo pluggable eSIM, Thales eUICC</c>
+      <c>pass</c>
+      <c>&#160;</c>
+      <c>G+D eUICC, Infineon</c>
+      <c>pass</c>
+      <c>DH_PLAIN_XY not available; private key, 528-bit</c>
+      <c>G+D eUICC test sample, Infineon</c>
+      <c>pass</c>
+      <c>private key, 528-bit</c>
+      <c>NFC ring, Infineon</c>
+      <c>pass</c>
+      <c>DH_PLAIN_XY not available; one short-form DER length</c>
+      <c>NXP SE051P2</c>
+      <c>pass</c>
+      <c>private key, 528-bit</c>
+      <c>Infineon SLJ52GCA150</c>
+      <c>not supported</c>
+      <c>no 521-bit EC keys (NO_SUCH_ALGORITHM)</c>
+      <c>ZeitControl BasicCard ZC7.6 D, NXP P5CD081</c>
+      <c>pass</c>
+      <c>ck521r1 as a custom EC-p curve (not Java Card)</c>
+</texttable>
+
+<t>Seventeen of the eighteen Java Card platforms run ck521r1; the Infineon
+SLJ52GCA150 exposes no 521-bit prime-field EC. On the platforms that ran it,
+ECDH rejected invalid inputs -- points off the curve, a coordinate x &gt;= p, the
+all-zero point, and wrong-length input. The deviations noted are confined to
+optional features (the ALG_EC_SVDP_DH_PLAIN_XY output format and one short-form
+DER length) and are observed behaviour of the specific cards tested, not
+properties of the vendors' other products.</t>
+
+<t>Taken together, this shows ck521r1 is implementable on a broad set of commercial
+secure elements using native short-Weierstrass primitives, consistent with the
+deployment class of <xref target="thesis"/>.</t>
+
+</section>
 <section anchor="scan-log"><name>Scan log / null result (prototype)</name>
 
 <t>This appendix records the earlier PROTOTYPE's bounded search; it is historical
@@ -1235,6 +1314,7 @@ R^2 = 2^1088 mod p   = 0x13a4cce4831cef30fd580cd8f9d6fefe7032a2c1ffd5454026dd6b2
 p * m' = -1 (mod 2^w). Limb layout: 9 x 64 and 17 x 32 respectively.</t>
 
 </section>
+</section>
 <section anchor="reproduction"><name>Reproduction scripts</name>
 
 <t><list style="symbols">
@@ -1288,504 +1368,540 @@ author.</t>
   </back>
 
 <!-- ##markdown-source:
-H4sIAAAAAAAAA6y9+3bcRpI3+H8+RX7UOasqu1DC/VJs+fsoipI11oUtyt22
-xyM5ASRYsFBACUCRrKY1z7LPsk+2JyIygUSRtHv2bJ8zY4oEEnmJjOsvIizL
-Yn3ZV3LFv7MY59nnwHVW/IS/Ly/LnAeuY6Vlzy/WTdtb/5SlbLu+FV3Hz6qq
-3PZlxk937ZXkRdPyC5ntWsnPKrmRdd8xkaatvFrRmCxvslps5IrnrSh667NY
-V42Ff7Jsm2Wil5dNu1/xsi4aVm7bFe/bXde7tp3YLhOtFCv6Qtnv2XXTfr5s
-m912xV/VudzKOpd1zy926absurKpWTf82O+3EoYdHmOf5f66afMV49ziUi8k
-g4Xgr1pYO3wG/lE3/bqsL63d1trsra6SUj11JduyKEVaSd6KOm82tew6/EtH
-GyFpI+hXsIHc2EDW9aLOP4mqqeWK72XHtuWK/2ffZAveNW3fyqJb8G6/oR+y
-ZoOb+l9M7Pp10+LcGeecl3W34qdL/gNsKP6Gtvl03ZZdX4ra+EvTXq74P37y
-l2/PPuAv5EaUFZzQ/7m68Ze5xF/u2nLF132/7VZPnlyW/XqXLrNm8yTDM3tC
-x1k37Ub05ZWEmVycnTorfFfR0tHF2Sl3VodUctrut31z2Yrter/g/5AtnA93
-l/YRvjwuDf5n0XQvYJ9Em3dIY2dFUWYlnLU5Fn8JtMBnF2enL+f4ei56ueJA
-PIzzF6/OL5w4tILpHJ+Xl2UvKn5RXtaihxPT3+Kz5xcX8z+Z1FvRl00tKv6q
-7vqy3/WSN4UxVVHn/IPM1nVTNZd7Pnv76uIDTayTbSk7IHI9JMxuxXF+k6m7
-HoPHjG1+/+I0CL1E/RgmEf54IQqJ29sdHMH4e56tm6Yr60veiUISpdN+auq3
-8Hc8Mzb1/uUTcT0XdSkr/h9L/ky2ddfLsj544oOofxf8tagv5WRVjsc4/6fo
-P5d159q2P53zaQW8pd5tUtl2sKXlRlyWtWj3/MtO5K0AWipKWeXdn03vjWg/
-6488sOtvRL9e8tNms12u+FHk8RnMZr7giR1ZiRcfTcnIx43+LMoL8XnXitK1
-7QNquig320ry8+ZatvykFtW+Kzve1PyF6Hr+psl3lWj5e5nvMqAdfl32aw50
-wd9Lut25zA8uzJ8u8mfR7fa7zyXN6+CPPzS7Mlvj32C6D2zCq9NXpxcrfgSr
-WfDXb08vuBfF3oJvt0vuhInlxOpq9qK9lP3IFvKmXDbt5RPHXjq2HT1xnNB2
-4yT65EyJ2IZ/PpOVKPP35ZUoa9d2D1jF9+Xlmr9rc9nyizKX1ula1LWsBmZP
-917TKTGSV7DXwBDxHv7pNl00dSnUFO6QSd+vS7njNLWHNunk9D2X521Z97hV
-rvPECR7aF7mF55alyFrcn+Hx6dV2GOcvmyq/Fl0n2x/KqhS1k8ThdGdOqk3T
-9fykqvh5W25kx09FzZ9J/vddmX2u9vxUtn1ZlDL/0w1Yi6I0vnbw5/9oJKcJ
-PLD+iw/vTlf8CKZHhOE5oeW5iXlD4I+M8xO4cW+aVpS1kyTedDUHpI08EpYl
-Kjjk87a5KuvLP1vIyZK/W/LXS/rMwR9ftKLOmrLj9Pl/69aHDp/BPOcL7iZW
-GE9XlHiMWZbFRQoSO+sZ+7AuO5432Q4oj3dbmcHmd6TgLLggxeFAo+BlTdLf
-VJ8Y8HXeXMmWi0HJ2sIZE3db8LLuiSMA9e86GmaiV+AOsrVo82vRSi6yTFay
-FX3Tdrxfix50hi1Kprra350CF23ZrzeyLzNWo4ip9ktaCu9bKfqOd327y0Aw
-WkUrJag3fHafOjTnouOCg4CpJL9sRAWzZvJKtnu+Fa3YyF62CzxxlESyW/Ct
-bM2/9WvJNzJbi7rsNjR/ka1LCZRS9gy5JTxTSWCnrezKfCcqnsuuvKxly2GG
-ebNZ8g9rae4k3+Jn4dUTnjVy0B9gz9KmX/NctuUVbHTbbPC5rKlBOev5tmT9
-um12l+txdcCqm/perZB3UuZ8NuqFbNvJXd5Yo3o4X/BUZgLOE6Vv2a+RBDZl
-DRcBdqfMJL9udlXOW1nWfdvku0yy4SiOcYrPmLmUsqPtU4NciWoneSf6siv2
-IPQFL3ZVtefbVlow/7LvZY4Es+1FnUm2bWVeggq+4NfrMlvDiLg3UwrAndyI
-G/hKtVfULi5FWXc9v2zLOi/ryyWDEyhK0I6QmlqHizwvSWGq9nyNxIJHZDXI
-9kfR3l+XXc9nWVOIrG9a7sxpuOHSXZZAED3+aiPKeiShbqEOD0RDL/mlrOE2
-gKiFe0KnktEvtm2TyXzXygXdKWBAcOplrl7piFiLXZ0pRa+XXc+vJMyqWxJj
-2JR5XknGHvFX6pzgWcboDpWdcbX/DZYABLFh+48uf8pvPnr8W37yzQ3/lj/T
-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
-svDWvHUd7qP7AukFbyXH1QAA
+H4sIAAAAAAAAA6y9+3bbRrI3+n8/RX/yWsdkQtC4E5DG+T5Zki87vmgsZybJ
+zrbTABoiYhCgAVASR/F+lvMs58nOqqpuoEFSzuyzzqy1d2QSBBp9qcuvqn5l
+WRbriq6Ux/wHi3Gefg5c55i/L66LjL+QlWxEV9QVr3N+taybzvqnLGTTdo1o
+W35RlsW6K1J+tmluZMvzuuFXMt00kl+UciWrrmUiSRp5c0w3ZlmdVmIlj3nW
+iLyzPotlWVv4lWXbLBWdvK6b7TEvqrxmxbo55l2zaTvXtmPbZaKR4pieUHRb
+dls3n6+berM+5q+qTK5llcmq41ebZFW0bVFXrO3/7LZrCbftL2Of5fa2brJj
+xrnFpX6TFN4EP2pgCuAx8I+q7pZFdW1t1tZqa7WllOqqG9kUeSGSUvJGVFm9
+qmTb4jctTYSkiaCPYAa5MYOs7USVfRJlXcljvpUtWxfH/D+7Op3xtm66Rubt
+jLfbFf2R1iuc1P9iYtMt6wbHzjjnvKjaY3425z/ChOInNM1ny6Zou0JUxjd1
+c33M//GzP3978QE/kCtRlLBC/+fmzp9nEj/cNMUxX3bduj1+8uS66JabZJ7W
+qycprtkTWs6qblaiK24kjOTq4sw5xt+qDXV0dXHGneOdbcLPmu26q68bsV5u
+Z/wfsoH14e7cPsIfD68G/7NouFcwT6LJaI9d5HmRFrDW5r34C9gLfHJ1cfZi
+ij/PRCePOWwexvnzV5dXThRawXiM58V10YmSXxXXlehgxfSz+OT86mr6jUG9
+xaMhSv6qarui23QSj0k/VFFl/INMl1Vd1tdbPnn76uoDDayVTSFb2OT6ljC6
+Y47jGw3d9RhcZkzz++dnQejF6s8wXuCfVyKXdAp3lmD4nKfLum6L6pq3Ipe0
+02k+9e638DOeGpN6+PVpc52LqpAl/485fyabqu1kUe1c8UFUfwj+WlTXcvRW
+jsc4/6foPhdV69q2Px7zWQnCpdqsEtm0MKXFSlwXlWi2/MtGZCCRUp4Xssza
+bw3vjWg+64c8MOtvRLec87N6tZ4f86OFxycwmumMx/bCir3oaLyNfJzoz6K4
+Ep83jShc297ZTVfFal1KflnfyoafVqLctkXL64o/F23H39TZphQNfy+zTYpi
+9bbolhz2BX8v6XRnMtuVq996yV9Eu9luPhc0rp0vf6w3RbrE72C4D0zCq7NX
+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
+ee3MbekAAA==
 
 -->
 

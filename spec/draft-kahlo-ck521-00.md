@@ -164,7 +164,7 @@ This document has two layers, and keeps them apart:
   prime order with cofactor 1, a prime-order twist, a verifiably pseudo-random
   non-special prime, a large CM discriminant, n = 3 (mod 4), and no parameter
   with residual designer freedom.
-- ck521r1 ({{instance}}, an appendix) is one curve produced by that procedure
+- ck521r1 ({{instance}}) is one curve produced by that procedure
   with L = 521. It is given in full -- parameters, proofs, certificates, test
   vectors, implementation status -- as the worked instance, and to show that parameters with all of the
   required properties exist and are found within a short search. It is not a
