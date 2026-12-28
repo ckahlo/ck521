@@ -1,6 +1,6 @@
 ---
 title: >-
-  ck521: Rigid Generation of 521-bit Short-Weierstrass Elliptic Curves for Secure Elements, with the Instance ck521r1
+  ck521: Rigid Generation of Short-Weierstrass Elliptic Curves for Secure Elements
 abbrev: ck521
 docname: draft-kahlo-ck521-00
 category: info
@@ -91,8 +91,8 @@ informative:
 --- abstract
 
 This document specifies ck521, a rigid, deterministic procedure for generating
-elliptic curves in short-Weierstrass form over a 521-bit prime field, for the
-deployment class that cannot use any other form: secure elements and hardware
+elliptic curves in short-Weierstrass form over a prime field of a chosen size,
+for the deployment class that cannot use any other form: secure elements and hardware
 accelerators whose standard APIs expose short-Weierstrass arithmetic only. The
 procedure treats structure-freeness (nothing-up-my-sleeve) as a single goal for
 every parameter and chooses, per parameter, the mechanism that achieves it with
@@ -103,19 +103,20 @@ structure; the coefficient B is the minimal value satisfying a fully
 pre-committed acceptance predicate, which is both structure-free and maximally
 rigid against grinding. The predicate requires a prime group order, a
 prime-order quadratic twist, a large CM discriminant and n = 3 (mod 4). The
-procedure is normative; its only free input is a published name tag. The
-document also specifies ck521r1, one curve produced by the procedure, as a
-worked and fully verified instance, with its domain parameters, proofs,
+procedure is normative; its free inputs are the field size and a published
+name tag. Appendix A gives ck521r1, a 521-bit curve produced by the procedure,
+as a worked and fully verified instance, with its domain parameters, proofs,
 functional test vectors and implementation status on commercial secure
-elements. Any other run of the procedure under a different tag yields another
-curve with the same structural guarantees.
+elements. Any other run under a different tag or size yields another curve
+with the same structural guarantees.
 
 --- middle
 
 # Introduction
 
-ck521 is a procedure that generates 521-bit elliptic curves in
-short-Weierstrass form y^2 = x^3 + A*x + B over a prime field F_p.
+ck521 is a procedure that generates elliptic curves in short-Weierstrass form
+y^2 = x^3 + A*x + B over a prime field F_p of a chosen bit length L. The
+instance in {{instance}} has L = 521.
 
 ## Why short-Weierstrass form: the secure-element constraint {#why-weierstrass}
 
@@ -139,7 +140,10 @@ driver of this document. The 521-bit size is the largest the relevant
 accelerators handle natively ({{impl-status}} lists the platforms on which
 ck521r1 runs unmodified); the short-Weierstrass form is not a preference but
 the condition of being usable at all. Curves in other forms, whatever their
-merits elsewhere, are not candidates for this deployment class.
+merits elsewhere, are not candidates for this deployment class. Larger sizes
+(571 and 640 bits were evaluated) are within the procedure's scope and can be
+instantiated once accelerator support for them is established beyond a single
+vendor.
 
 The procedure combines three lineages deliberately: the field size of the
 521-bit NIST regime, the "nothing-up-my-sleeve" (NUMS) discipline associated
@@ -152,16 +156,17 @@ This document has two layers, and keeps them apart:
 
 - The procedure ({{generation}}, {{criteria}}, {{verification}}) is normative.
   It fixes the seed construction, the hash, the derivation of p and A, the
-  minimal-B search and the complete acceptance predicate. Its only free input
-  is the name tag of {{generation}}, which MUST be published before the run.
+  minimal-B search and the complete acceptance predicate. Its free inputs are
+  the field size L and the name tag of {{generation}}; both MUST be published
+  before the run.
   Every curve produced by the procedure from a published tag, and verified as
   in {{verification}}, has the structural properties this document claims:
   prime order with cofactor 1, a prime-order twist, a verifiably pseudo-random
   non-special prime, a large CM discriminant, n = 3 (mod 4), and no parameter
   with residual designer freedom.
-- ck521r1 ({{instance}}) is one curve produced by that procedure. It is given
-  in full -- parameters, proofs, certificates, test vectors, implementation
-  status -- as the worked instance, and to show that parameters with all of the
+- ck521r1 ({{instance}}, an appendix) is one curve produced by that procedure
+  with L = 521. It is given in full -- parameters, proofs, certificates, test
+  vectors, implementation status -- as the worked instance, and to show that parameters with all of the
   required properties exist and are found within a short search. It is not a
   claim that this particular curve must be the one adopted: a run under another
   tag yields another candidate with the same guarantees, and the choice
@@ -257,22 +262,23 @@ E and #E' = p + 1 + t its order.
 
 # Notation and Encoding
 
-Field elements and scalars are integers in big-endian representation. For a
-521-bit field, an element is encoded in ceil(521/8) = 66 octets.
+Field elements and scalars are integers in big-endian representation. For an
+L-bit field, an element is encoded in ceil(L/8) octets (66 for L = 521).
 
-Point encoding follows {{SEC1}}: the uncompressed form is 0x04 || X || Y
-(133 octets); the compressed form is 0x02 or 0x03 (according to the parity of
-Y) followed by X (67 octets).
+Point encoding follows {{SEC1}}: the uncompressed form is 0x04 || X || Y; the
+compressed form is 0x02 or 0x03 (according to the parity of Y) followed by X
+(133 and 67 octets for L = 521).
 
 # The ck521 Generation Procedure
 
 ## Generation procedure {#generation}
 
 A curve is generated by the following deterministic procedure (reference
-implementation `curvegen521.py`; see {{reproduction}}). The procedure takes one
-input, the name tag of step 1; everything else is fixed by this document. The
-same tag reproduces p, i, A, B, n and G. The values quoted for the instance
-ck521r1 are those of its tag ck521r1-20261210T2300Z.
+implementation `curvegen521.py`; see {{reproduction}}). The procedure takes two
+inputs, the field size L in bits and the name tag of step 1; everything else is
+fixed by this document. The same inputs reproduce p, i, A, B, n and G. The
+values quoted for the instance ck521r1 ({{instance}}) are those of L = 521 and
+tag ck521r1-20261210T2300Z.
 
 1. Seed. The common seed is seed = ASCII(name) || 0x00 || C, where C is the
    512-bit integer C = round(frac(pi) * 2^512) -- the fractional part of pi
@@ -300,14 +306,15 @@ ck521r1 are those of its tag ck521r1-20261210T2300Z.
 2. Hash primitive. H(label, i, j) = SHA-512( seed || label || i (8-byte,
    big-endian) || j (4-byte, big-endian) ), with blocks j = 0, 1, 2, ...
    concatenated until enough octets are produced. H(label, i) denotes the
-   big-endian integer formed from the leading octets: 66 octets for label "P"
-   and 74 octets (66 + 8) for label "A". Labels are single ASCII octets.
+   big-endian integer formed from the leading octets: ceil(L/8) octets for
+   label "P" and ceil(L/8) + 8 octets for label "A" (66 and 74 for L = 521).
+   Labels are single ASCII octets.
 
-3. Field prime p. p is the first prime of the target size with p = 3 (mod 4),
+3. Field prime p. p is the first L-bit prime with p = 3 (mod 4),
    derived from the common seed of step 1 under hash label "P", so that p and
    A share one pi-seed and differ only by label. For i = 0, 1, 2, ... the
-   candidate is v = H("P", i) with bit 520 set and the two least-significant
-   bits set to 1 (so v = 3 mod 4); v is accepted if it then has exactly 521
+   candidate is v = H("P", i) with bit L - 1 set and the two least-significant
+   bits set to 1 (so v = 3 mod 4); v is accepted if it then has exactly L
    bits and is prime. For ck521r1 the first qualifying prime
    occurs at p-search index 350. p is verifiably pseudo-random: not a
    special-form (e.g. Mersenne/Solinas) prime, and carrying no exploitable
@@ -341,10 +348,12 @@ ck521r1 are those of its tag ck521r1-20261210T2300Z.
    A\*X = A\*1 needs no multiplication -- as cheap as the x = 0 case would have
    been, but reached rigidly rather than by picking a small x.
 
-Reference invocation: `curvegen521.py --prefix "<name tag>" --constant pi
---b-minimal --twist-min-rem-bits 500 --emb-bound 100 --require-n3mod4` -- no
---pseed and no --p-fixed, so p and A both derive from the one common seed. For
-ck521r1 the tag is "ck521r1-20261210T2300Z". (The earlier PROTOTYPE used the
+Reference invocation (L = 521): `curvegen521.py --prefix "<name tag>"
+--constant pi --b-minimal --twist-min-rem-bits 500 --emb-bound 100
+--require-n3mod4` -- no --pseed and no --p-fixed, so p and A both derive from
+the one common seed. For ck521r1 the tag is "ck521r1-20261210T2300Z". The
+twist floor of the fallback rule scales with L (500 bits for L = 521, that is
+L - 21). (The earlier PROTOTYPE used the
 override path `--pseed "CK521-p" --abprefix "ck521r1-20261207T0010Z"
 --ab-constant pi --p-fixed --a-fixed --b-minimal ...`; see {{curve-status}}.)
 
@@ -384,61 +393,6 @@ candidate with a prime (cofactor-1) twist; n = 3
 (mod 4) is required (`--require-n3mod4`); the class-group test admits no
 split-l ideal of order <= 2,000,000; and the -D square check uses trial
 division up to 10^8.
-
-# The Instance ck521r1 {#instance}
-
-## Curve status and identity {#curve-status}
-
-The instance specified here is the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
-are derived from one common pi-seed, differing only by hash label, and B is
-minimal, under a contract rule that uses a single common seed for every
-parameter. All domain parameters, indices, test vectors and the base point
-below are the final curve's.
-
-An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
-override for the field prime (--pseed "CK521-p") and a twist whose largest
-prime factor was 518 bits (not itself prime). It is a valid curve but is
-superseded by the final curve specified here; it is referenced only where the
-scan log ({{scan-log}}) records its bounded search. The two derivations are
-cryptographically equivalent in kind; the final curve is preferred because it
-uses the single common seed and attains a prime-order twist.
-
-## Domain parameters {#parameters}
-
-The domain parameters of ck521r1 (tag ck521r1-20261210T2300Z), as produced by
-the procedure of {{generation}}. All values hexadecimal, big-endian.
-
-~~~
-p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
-       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
-     (521 bit, p = 3 mod 4; verifiably pseudo-random, no special form)
-
-A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c1933c
-       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa7087407d
-     (A = H("A", 49117) mod p; incidentally F_p-isomorphic to an A=-3 curve)
-
-B  = 0xbfde   (= 49118, minimal; B-search index i = 49117)
-
-G  = (X, Y), compressed prefix 0x02 (Y even):
-X  = 0x1
-Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839beadc7d
-       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f32c
-
-n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
-       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35410f
-     (521 bit, prime, n = 3 mod 4)
-
-h  = 1
-~~~
-
-Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit). The final ck521r1 thus
-has both a prime-order group E and a prime-order twist E' -- the twist-security
-ideal (see {{twist}}, {{prime-twist}}), not merely a large-prime-factor twist.
-
-The curve's formal short name is ck521r1 (lower-case, following the Brainpool
-convention, e.g. brainpoolP512r1). Its object identifier is assigned under
-VX4.NET's private enterprise arc 1.3.6.1.4.1.35142; the specific leaf is
-to be defined (TODO: fix the OID leaf under that arc and record it here).
 
 # Verification {#verification}
 
@@ -566,74 +520,21 @@ invariant, and the endomorphism structure is verified by ideal-order testing
 ## On the discriminant and the CM claim {#disc}
 
 Let t = p + 1 - n be the trace of Frobenius and -D = 4p - t^2 the
-CM-discriminant-derived value (a 523-bit integer). -D has since been fully
-factored (ECM; see {{reproduction}}, {{cm-cert}}): -D = q1 * q2 with q1
+CM-discriminant-derived value (for ck521r1 a 523-bit integer). For ck521r1, -D
+has been fully factored (ECM; see {{reproduction}}, {{cm-cert}}): -D = q1 * q2 with q1
 (141-bit) and q2 (382-bit) both proven prime (APR-CL) and distinct. Therefore
 -D is squarefree. Because D = t^2 - 4p = 1 (mod 4), the field discriminant is
 D_K = D (conductor f = 1), so the Frobenius order Z\[pi\] equals the maximal
 order O_K of the imaginary quadratic field K = Q(sqrt(D)). The class-group
 ideal-order test of {{criteria}}, applied in Cl(D_K), gives h(O_K) > 10^7.
 
-ck521 therefore does make the strong endomorphism statement: the CM field has
-class number far above any small-discriminant CM case, and -D is squarefree and
-D fundamental -- a proof (Tier 1, {{tiers}}), no longer only the class-number-1
-acceptance predicate. The complete values (p, n, t, -D, its SHA-256, the
-factorization, D_K, and the staged proof S0-S4) are recorded in {{cm-cert}} and
-must survive into any derived specification.
-
-## CM discriminant certificate of ck521r1 {#cm-cert}
-
-This records, in full, the values behind the CM claim of {{disc}} for the
-instance ck521r1 and the verification step 6 of {{verification}}. Every other
-run of the procedure needs its own certificate of the same form. All integers are exact; a reviewer
-reproduces them with `cm_disc.py` / `cm_ecm.py` / `cm_verify.py`
-({{reproduction}}) from the published p and n.
-
-Definitions: t = p + 1 - n (trace of Frobenius, negative); -D = 4p - t^2 > 0
-(so D = t^2 - 4p < 0 is the Frobenius discriminant); q1, q2 the prime factors
-of -D; D_K the fundamental field discriminant; h(O_K) the class number of the
-maximal order.
-
-~~~
-t   = -2249901430133498608561399766088457679642948279137490120261917364024008242286715
-
--D  = 4p - t^2   (523-bit, 158 decimal digits, -D = 3 (mod 8))
-    = 21702317519997918364497960125375055085835802048958944913819754661007997099876184692182901256895448445925831641248084530626868879850548188760159095063787710259
-
-SHA-256(decimal -D) =
-    87d1707a692a04380847ec5450f38888f65a3d5129053c899279fed705a6ac6a
-
--D  = q1 * q2   (ECM, fully factored; q1 != q2 -> -D squarefree)
-
-q1  = 2608230203984878537154340490371394864758449
-      (43 digits, 141-bit, prime -- APR-CL)
-
-q2  = 8320706311444792859946543715741991075962869374366542174199393416149599306363122460011055157360833393118791349478691
-      (115 digits, 382-bit, prime -- APR-CL)
-
-D = 1 (mod 4)   ->  D_K = D, conductor f = 1   ->  Z[pi] = O_K (maximal order)
-h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
-~~~
-
-Staged proof (each stage independently re-checkable; `cm_disc.py`, then
-`cm_ecm.py` for the factorization, closed by `cm_verify.py`):
-
-- S0: form and SHA-256 gate -- -D equals 4p - t^2 from the published p, n and
-  matches the digest above.
-- S1: bounded trial division (to 2^32) finds no factor, so |D_K| > 2^32;
-  by Watkins {{Watkins2004}} this already gives h(O_K) > 100.
-- S2: ideal-order test in the class group (test prime l = 5) exhibits an ideal
-  of order > 10^7, so h(Z\[pi\]) > 10^7.
-- S3: ECM (GMP-ECM, staged B1) factors -D completely into q1 and q2; q1 is
-  found at the t45 level.
-- S4: with -D fully factored, D_K is known exactly; -D squarefree and
-  D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence Z\[pi\] = O_K,
-  and
-  the ideal-order test in Cl(D_K) confirms h(O_K) > 10^7 -- the proof.
-
-The claim level is Tier 1 ({{tiers}}): a proof, resting only on the published
-p and n, the exhibited factorization (checkable by one multiplication), APR-CL
-primality of q1 and q2, and the ideal-order computation.
+ck521r1 therefore does make the strong endomorphism statement: the CM field
+has class number far above any small-discriminant CM case, and -D is squarefree
+and D fundamental -- a proof (Tier 1, {{tiers}}), no longer only the
+class-number-1 acceptance predicate. The complete values (p, n, t, -D, its
+SHA-256, the factorization, D_K, and the staged proof S0-S4) are recorded in
+{{cm-cert}}. Every instance of the procedure carries the same statement at the
+predicate level and needs its own certificate for the proof level.
 
 ## Rigidity as a hedge against an unknown attack {#hedge}
 
@@ -854,7 +755,191 @@ fallback. The generic common-seed run attained it within the search window, so
 the fallback was not needed and no open-ended search took place. This is the
 one point where the final curve strictly improves on the prototype.
 
-# Functional Test Vectors {#test-vectors}
+# Implementation considerations {#implementation}
+
+Because p is verifiably pseudo-random and not a special-form prime
+({{field-structure}}), field reduction uses generic Montgomery arithmetic (for
+example CIOS); there is no Solinas/Mersenne fast-reduction path. This is the
+deliberate cost of the field-structure hedge -- slower reduction, not larger
+keys. Two properties keep p implementation-friendly:
+
+- p = 3 (mod 4): square roots are a^((p+1)/4) mod p (no Tonelli-Shanks);
+  inversion is a^(p-2), or a constant-time extended-GCD variant.
+- The modulus leaves spare high bits in the top machine word in both the 64-bit
+  representation (9 limbs, R = 2^576; 55 spare bits) and the 32-bit one
+  (17 limbs, R = 2^544; 23 spare bits), so both the "no final subtraction" and
+  the "noCarry" Montgomery optimisations apply.
+
+The Montgomery constants (-p^-1 mod 2^w and R^2 mod p) derive directly from p;
+their concrete values for both word widths are given in {{field-arith}} as a
+verification anchor. Typical hardware mappings: x86-64 CIOS with MULX + ADCX/ADOX; ARM64 with
+MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
+(C/Rust) or math/bits (Go).
+
+# IANA Considerations
+
+This document has no IANA actions. An object identifier for the instance ck521r1 is assigned
+under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142 (specific leaf to be
+defined; see {{parameters}}) and is out of scope for IANA.
+
+# Security Considerations Summary
+
+ck521 produces conservative, rigid, structure-free 521-bit curves with a
+prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1;
+ck521r1 is one such curve, fully verified. The assurance rests on the
+structural properties of {{criteria}}, which every conforming run must meet,
+on the pre-commitment condition of {{predicate-binding}}, and on independent
+verification of each instance ({{verification}}); not on the absence of a
+currently known attack.
+
+--- back
+
+# The Instance ck521r1 {#instance}
+
+This appendix gives one curve produced by the procedure of {{generation}} with
+L = 521 and tag ck521r1-20261210T2300Z, in full: identity, domain parameters,
+the CM discriminant certificate, the optional A = -3 isomorphism, functional
+test vectors, implementation status, the prototype's scan log and the
+Montgomery constants. Nothing in it is normative for the procedure; another
+run yields another instance with its own appendix of this form.
+
+## Curve status and identity {#curve-status}
+
+The instance specified here is the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
+are derived from one common pi-seed, differing only by hash label, and B is
+minimal, under a contract rule that uses a single common seed for every
+parameter. All domain parameters, indices, test vectors and the base point
+below are the final curve's.
+
+An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
+override for the field prime (--pseed "CK521-p") and a twist whose largest
+prime factor was 518 bits (not itself prime). It is a valid curve but is
+superseded by the final curve specified here; it is referenced only where the
+scan log ({{scan-log}}) records its bounded search. The two derivations are
+cryptographically equivalent in kind; the final curve is preferred because it
+uses the single common seed and attains a prime-order twist.
+
+## Domain parameters {#parameters}
+
+The domain parameters of ck521r1 (tag ck521r1-20261210T2300Z), as produced by
+the procedure of {{generation}}. All values hexadecimal, big-endian.
+
+~~~
+p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
+       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
+     (521 bit, p = 3 mod 4; verifiably pseudo-random, no special form)
+
+A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c1933c
+       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa7087407d
+     (A = H("A", 49117) mod p; incidentally F_p-isomorphic to an A=-3 curve)
+
+B  = 0xbfde   (= 49118, minimal; B-search index i = 49117)
+
+G  = (X, Y), compressed prefix 0x02 (Y even):
+X  = 0x1
+Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839beadc7d
+       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f32c
+
+n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
+       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35410f
+     (521 bit, prime, n = 3 mod 4)
+
+h  = 1
+~~~
+
+Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit). The final ck521r1 thus
+has both a prime-order group E and a prime-order twist E' -- the twist-security
+ideal (see {{twist}}, {{prime-twist}}), not merely a large-prime-factor twist.
+
+The curve's formal short name is ck521r1 (lower-case, following the Brainpool
+convention, e.g. brainpoolP512r1). Its object identifier is assigned under
+VX4.NET's private enterprise arc 1.3.6.1.4.1.35142; the specific leaf is
+to be defined (TODO: fix the OID leaf under that arc and record it here).
+
+## CM discriminant certificate of ck521r1 {#cm-cert}
+
+This records, in full, the values behind the CM claim of {{disc}} for the
+instance ck521r1 and the verification step 6 of {{verification}}. Every other
+run of the procedure needs its own certificate of the same form. All integers are exact; a reviewer
+reproduces them with `cm_disc.py` / `cm_ecm.py` / `cm_verify.py`
+({{reproduction}}) from the published p and n.
+
+Definitions: t = p + 1 - n (trace of Frobenius, negative); -D = 4p - t^2 > 0
+(so D = t^2 - 4p < 0 is the Frobenius discriminant); q1, q2 the prime factors
+of -D; D_K the fundamental field discriminant; h(O_K) the class number of the
+maximal order.
+
+~~~
+t   = -2249901430133498608561399766088457679642948279137490120261917364024008242286715
+
+-D  = 4p - t^2   (523-bit, 158 decimal digits, -D = 3 (mod 8))
+    = 21702317519997918364497960125375055085835802048958944913819754661007997099876184692182901256895448445925831641248084530626868879850548188760159095063787710259
+
+SHA-256(decimal -D) =
+    87d1707a692a04380847ec5450f38888f65a3d5129053c899279fed705a6ac6a
+
+-D  = q1 * q2   (ECM, fully factored; q1 != q2 -> -D squarefree)
+
+q1  = 2608230203984878537154340490371394864758449
+      (43 digits, 141-bit, prime -- APR-CL)
+
+q2  = 8320706311444792859946543715741991075962869374366542174199393416149599306363122460011055157360833393118791349478691
+      (115 digits, 382-bit, prime -- APR-CL)
+
+D = 1 (mod 4)   ->  D_K = D, conductor f = 1   ->  Z[pi] = O_K (maximal order)
+h(O_K) > 10^7   (ideal-order test in Cl(D_K), order of a test ideal > 10^7)
+~~~
+
+Staged proof (each stage independently re-checkable; `cm_disc.py`, then
+`cm_ecm.py` for the factorization, closed by `cm_verify.py`):
+
+- S0: form and SHA-256 gate -- -D equals 4p - t^2 from the published p, n and
+  matches the digest above.
+- S1: bounded trial division (to 2^32) finds no factor, so |D_K| > 2^32;
+  by Watkins {{Watkins2004}} this already gives h(O_K) > 100.
+- S2: ideal-order test in the class group (test prime l = 5) exhibits an ideal
+  of order > 10^7, so h(Z\[pi\]) > 10^7.
+- S3: ECM (GMP-ECM, staged B1) factors -D completely into q1 and q2; q1 is
+  found at the t45 level.
+- S4: with -D fully factored, D_K is known exactly; -D squarefree and
+  D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence Z\[pi\] = O_K,
+  and
+  the ideal-order test in Cl(D_K) confirms h(O_K) > 10^7 -- the proof.
+
+The claim level is Tier 1 ({{tiers}}): a proof, resting only on the published
+p and n, the exhibited factorization (checkable by one multiplication), APR-CL
+primality of q1 and q2, and the ideal-order computation.
+
+## Optional fast doubling via the incidental A = -3 isomorphism {#iso-neg3}
+
+Many secure-element accelerators -- and the NIST prime curves, which all fix
+A = -3 -- exploit the A = -3 point-doubling shortcut: in Jacobian coordinates
+the doubling term 3\*X^2 + A\*Z^4 collapses to 3\*(X - Z^2)\*(X + Z^2), saving work
+per doubling. ck521r1 does NOT set A = -3 (A is verifiably pseudo-random; see
+{{thesis}}), but A/(-3) is a quadratic residue mod p, so the curve is
+F_p-isomorphic to a curve with coefficient -3: because p = 3 (mod 4) a quadratic
+residue is also a fourth power, so there is u with u^4 = -3/A, and the map
+(x, y) -> (u^2\*x, u^3\*y) carries E onto y^2 = x^3 - 3\*x + B'' with B'' = B\*u^6
+(so A'' = A\*u^4 = -3). (Numerically verified for ck521r1.)
+
+An implementation MAY therefore run its inner doubling on the A = -3 model --
+transform the input point once, compute with the A = -3 shortcut, transform the
+result back -- to obtain the accelerator's fast-doubling path. This is an
+OPTIONAL efficiency choice and a private implementation detail: it changes
+nothing on the wire and nothing about the specified curve. The domain
+parameters, encodings and test vectors remain those of ck521r1 with A as given
+in {{parameters}}; implementations that do not use the transform compute with
+the generic A directly. The security posture is unaffected -- A remains
+verifiably pseudo-random and is not selected for this relationship (see
+{{field-structure}}); the isomorphism is an available benefit of a random A,
+not a chosen hook.
+
+Two independent reference implementations (C and Go, CIOS Montgomery) reproduce
+the base point G from (p, A, B); ECDH (shared-secret agreement) and ECDSA (valid
+signature plus negative cases) pass. The reproducible vectors are in
+{{test-vectors}}.
+
+## Functional Test Vectors {#test-vectors}
 
 The following vectors are informative and belong to the final ck521r1. They
 were produced by the reference tool `curvetests.py` with label "minimal-b".
@@ -887,56 +972,6 @@ ECDH (shared x-coordinate):
   x  = 0x1bad41ed84bdabdeb50f1c8a8289373b224e65ac7d52ad774e6cb8448b2e6641
          99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db2475eab
 ~~~
-
-# Implementation considerations {#implementation}
-
-Because p is verifiably pseudo-random and not a special-form prime
-({{field-structure}}), field reduction uses generic Montgomery arithmetic (for
-example CIOS); there is no Solinas/Mersenne fast-reduction path. This is the
-deliberate cost of the field-structure hedge -- slower reduction, not larger
-keys. Two properties keep p implementation-friendly:
-
-- p = 3 (mod 4): square roots are a^((p+1)/4) mod p (no Tonelli-Shanks);
-  inversion is a^(p-2), or a constant-time extended-GCD variant.
-- The modulus leaves spare high bits in the top machine word in both the 64-bit
-  representation (9 limbs, R = 2^576; 55 spare bits) and the 32-bit one
-  (17 limbs, R = 2^544; 23 spare bits), so both the "no final subtraction" and
-  the "noCarry" Montgomery optimisations apply.
-
-The Montgomery constants (-p^-1 mod 2^w and R^2 mod p) derive directly from p;
-their concrete values for both word widths are given in {{field-arith}} as a
-verification anchor. Typical hardware mappings: x86-64 CIOS with MULX + ADCX/ADOX; ARM64 with
-MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
-(C/Rust) or math/bits (Go).
-
-## Optional fast doubling via the incidental A = -3 isomorphism {#iso-neg3}
-
-Many secure-element accelerators -- and the NIST prime curves, which all fix
-A = -3 -- exploit the A = -3 point-doubling shortcut: in Jacobian coordinates
-the doubling term 3\*X^2 + A\*Z^4 collapses to 3\*(X - Z^2)\*(X + Z^2), saving work
-per doubling. ck521r1 does NOT set A = -3 (A is verifiably pseudo-random; see
-{{thesis}}), but A/(-3) is a quadratic residue mod p, so the curve is
-F_p-isomorphic to a curve with coefficient -3: because p = 3 (mod 4) a quadratic
-residue is also a fourth power, so there is u with u^4 = -3/A, and the map
-(x, y) -> (u^2\*x, u^3\*y) carries E onto y^2 = x^3 - 3\*x + B'' with B'' = B\*u^6
-(so A'' = A\*u^4 = -3). (Numerically verified for ck521r1.)
-
-An implementation MAY therefore run its inner doubling on the A = -3 model --
-transform the input point once, compute with the A = -3 shortcut, transform the
-result back -- to obtain the accelerator's fast-doubling path. This is an
-OPTIONAL efficiency choice and a private implementation detail: it changes
-nothing on the wire and nothing about the specified curve. The domain
-parameters, encodings and test vectors remain those of ck521r1 with A as given
-in {{parameters}}; implementations that do not use the transform compute with
-the generic A directly. The security posture is unaffected -- A remains
-verifiably pseudo-random and is not selected for this relationship (see
-{{field-structure}}); the isomorphism is an available benefit of a random A,
-not a chosen hook.
-
-Two independent reference implementations (C and Go, CIOS Montgomery) reproduce
-the base point G from (p, A, B); ECDH (shared-secret agreement) and ECDSA (valid
-signature plus negative cases) pass. The reproducible vectors are in
-{{test-vectors}}.
 
 ## Implementation status {#impl-status}
 
@@ -988,25 +1023,7 @@ Taken together, this shows ck521r1 is implementable on a broad set of commercial
 secure elements using native short-Weierstrass primitives, consistent with the
 deployment class of {{thesis}}.
 
-# IANA Considerations
-
-This document has no IANA actions. An object identifier for the instance ck521r1 is assigned
-under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142 (specific leaf to be
-defined; see {{parameters}}) and is out of scope for IANA.
-
-# Security Considerations Summary
-
-ck521 produces conservative, rigid, structure-free 521-bit curves with a
-prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1;
-ck521r1 is one such curve, fully verified. The assurance rests on the
-structural properties of {{criteria}}, which every conforming run must meet,
-on the pre-commitment condition of {{predicate-binding}}, and on independent
-verification of each instance ({{verification}}); not on the absence of a
-currently known attack.
-
---- back
-
-# Scan log / null result (prototype) {#scan-log}
+## Scan log / null result (prototype) {#scan-log}
 
 This appendix records the earlier PROTOTYPE's bounded search; it is historical
 context, not a property of the final ck521r1 (which has a prime twist). For the
@@ -1033,7 +1050,7 @@ qualifying candidates; that curve is the final ck521r1 ({{curve-status}},
 {{prime-twist}}). The prototype scan therefore records only that prime twists
 were not found in that particular window -- not that they are rare.
 
-# Montgomery constants for verification {#field-arith}
+## Montgomery constants for verification {#field-arith}
 
 Field reduction uses generic Montgomery arithmetic ({{implementation}}). The
 constants below derive directly from the field prime p ({{parameters}}) and are
