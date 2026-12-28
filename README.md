@@ -1,9 +1,14 @@
 # ck521
 
-ck521 is a rigid elliptic curve in short-Weierstrass form over a 521-bit prime
-field, built for secure elements and their accelerators, which compute
-short-Weierstrass arithmetic natively. The concrete curve is **ck521r1**
-(tag `ck521r1-20261210T2300Z`).
+ck521 is a rigid, deterministic procedure for generating elliptic curves in
+short-Weierstrass form over a 521-bit prime field, built for secure elements
+and their accelerators: their standard APIs accept short-Weierstrass domain
+parameters and nothing else, so for everyone who cannot ship a re-certified
+card operating system the domain parameters are the only lever. The procedure
+is normative; its only free input is a published name tag. **ck521r1**
+(tag `ck521r1-20261210T2300Z`) is one curve produced by it, given in full as
+the worked and verified instance -- not a claim that this particular curve
+must be the one adopted.
 
 ## The draft
 

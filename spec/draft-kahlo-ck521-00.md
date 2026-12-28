@@ -1,6 +1,6 @@
 ---
 title: >-
-  ck521: A Rigid 521-bit Short-Weierstrass Elliptic Curve for Secure Elements
+  ck521: Rigid Generation of 521-bit Short-Weierstrass Elliptic Curves for Secure Elements, with the Instance ck521r1
 abbrev: ck521
 docname: draft-kahlo-ck521-00
 category: info
@@ -90,35 +90,86 @@ informative:
 
 --- abstract
 
-This document specifies ck521, a rigid elliptic curve in short-Weierstrass
-form over a 521-bit prime field, intended for use in secure elements and
-hardware accelerators that compute only short-Weierstrass arithmetic
-natively. ck521 treats structure-freeness (nothing-up-my-sleeve) as a single goal for
-every parameter, and chooses, per parameter, the mechanism that achieves it
-with the least residual designer freedom. The prime field p and the A coefficient are both derived from the constant pi
-through a single common nothing-up-my-sleeve seed (verifiable
+This document specifies ck521, a rigid, deterministic procedure for generating
+elliptic curves in short-Weierstrass form over a 521-bit prime field, for the
+deployment class that cannot use any other form: secure elements and hardware
+accelerators whose standard APIs expose short-Weierstrass arithmetic only. The
+procedure treats structure-freeness (nothing-up-my-sleeve) as a single goal for
+every parameter and chooses, per parameter, the mechanism that achieves it with
+the least residual designer freedom: the field prime p and the coefficient A
+are derived from the constant pi through one common seed (verifiable
 pseudo-randomness), because for either a minimal choice would reintroduce
-structure; the B
-coefficient is the minimal value satisfying a fully pre-committed acceptance
-predicate, which is both structure-free and maximally rigid against grinding.
-The final ck521r1 additionally has a prime-order quadratic twist (cofactor 1).
-The document gives the domain parameters, the complete generation and
-verification procedure, security considerations, and functional test vectors.
+structure; the coefficient B is the minimal value satisfying a fully
+pre-committed acceptance predicate, which is both structure-free and maximally
+rigid against grinding. The predicate requires a prime group order, a
+prime-order quadratic twist, a large CM discriminant and n = 3 (mod 4). The
+procedure is normative; its only free input is a published name tag. The
+document also specifies ck521r1, one curve produced by the procedure, as a
+worked and fully verified instance, with its domain parameters, proofs,
+functional test vectors and implementation status on commercial secure
+elements. Any other run of the procedure under a different tag yields another
+curve with the same structural guarantees.
 
 --- middle
 
 # Introduction
 
-ck521 is a 521-bit elliptic curve in short-Weierstrass form
-y^2 = x^3 + A*x + B over a prime field F_p. It targets secure elements (SEs)
-and their cryptographic accelerators, which in the relevant hardware compute
-short-Weierstrass arithmetic natively; Montgomery and (twisted) Edwards forms
-are therefore out of scope for this deployment class.
+ck521 is a procedure that generates 521-bit elliptic curves in
+short-Weierstrass form y^2 = x^3 + A*x + B over a prime field F_p.
 
-The curve combines three lineages deliberately: the field size of the
+## Why short-Weierstrass form: the secure-element constraint {#why-weierstrass}
+
+The deployment class this document serves is the secure element (SE) and its
+cryptographic accelerator, reached through the standard platform APIs -- Java
+Card, GlobalPlatform, the eUICC profile, the vendors' native crypto libraries.
+Those APIs expose elliptic-curve arithmetic as short-Weierstrass domain
+parameters (p, A, B, G, n, h) and nothing else: Montgomery and (twisted)
+Edwards curves have no entry point. The accelerator behind the API computes the
+short-Weierstrass group law in hardware; a different curve form would need a
+new native implementation inside the card operating system, and that means a
+new OS release with a new Common Criteria evaluation -- a path open only to
+the chip vendor, on the vendor's schedule, and closed to everyone who merely
+develops for the platform.
+
+Whoever has to work with these APIs, and cannot ship a re-certified operating
+system, therefore has exactly one lever: the domain parameters. A new curve is
+deployable on the installed base if, and only if, it is a short-Weierstrass
+curve the existing API accepts as explicit parameters. That is the design
+driver of this document. The 521-bit size is the largest the relevant
+accelerators handle natively ({{impl-status}} lists the platforms on which
+ck521r1 runs unmodified); the short-Weierstrass form is not a preference but
+the condition of being usable at all. Curves in other forms, whatever their
+merits elsewhere, are not candidates for this deployment class.
+
+The procedure combines three lineages deliberately: the field size of the
 521-bit NIST regime, the "nothing-up-my-sleeve" (NUMS) discipline associated
 with the Brainpool curves {{RFC5639}}, and the rigidity discipline advocated
 by the SafeCurves project {{SafeCurves}}.
+
+## Procedure and instance {#procedure-and-instance}
+
+This document has two layers, and keeps them apart:
+
+- The procedure ({{generation}}, {{criteria}}, {{verification}}) is normative.
+  It fixes the seed construction, the hash, the derivation of p and A, the
+  minimal-B search and the complete acceptance predicate. Its only free input
+  is the name tag of {{generation}}, which MUST be published before the run.
+  Every curve produced by the procedure from a published tag, and verified as
+  in {{verification}}, has the structural properties this document claims:
+  prime order with cofactor 1, a prime-order twist, a verifiably pseudo-random
+  non-special prime, a large CM discriminant, n = 3 (mod 4), and no parameter
+  with residual designer freedom.
+- ck521r1 ({{instance}}) is one curve produced by that procedure. It is given
+  in full -- parameters, proofs, certificates, test vectors, implementation
+  status -- as the worked instance, and to show that parameters with all of the
+  required properties exist and are found within a short search. It is not a
+  claim that this particular curve must be the one adopted: a run under another
+  tag yields another candidate with the same guarantees, and the choice
+  between conforming instances is a deployment decision, not a property of the
+  procedure.
+
+Where the text below says "ck521" it means the procedure and every curve it
+produces; "ck521r1" means the instance.
 
 ## The central thesis: one goal, the right mechanism per parameter {#thesis}
 
@@ -179,10 +230,10 @@ and its anti-grinding half holds only under the pre-commitment condition of
 
 ck521 is positioned as a long-term migration track, not a short-term drop-in.
 
-Applicability. The curve is built for secure elements and their accelerators --
-which is the design driver for the short-Weierstrass form -- but it is not
-limited to them: it runs equally on an IoT device's main CPU, a classical host,
-or a server. The SE accelerator shapes the form; the curve is general-purpose.
+Applicability. The curves are built for secure elements and their accelerators
+({{why-weierstrass}}) but they are not limited to them: they run equally on an
+IoT device's main CPU, a classical host, or a server. The SE accelerator shapes
+the form; the curves are general-purpose.
 
 Role in migration. ck521 serves two roles while post-quantum schemes reach the
 field (which takes years, and is gated by deployment, not by the algorithms):
@@ -193,22 +244,6 @@ migration time. Standalone, it buys time against classical adversaries and
 within the pre-quantum window only -- it is not itself post-quantum (see
 {{threat-model}}). Independent review, including by national technical
 authorities, is explicitly invited.
-
-## Curve status and identity {#curve-status}
-
-This document specifies the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
-are derived from one common pi-seed, differing only by hash label, and B is
-minimal, under a contract rule that uses a single common seed for every
-parameter. All domain parameters, indices, test vectors and the base point
-below are the final curve's.
-
-An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
-override for the field prime (--pseed "CK521-p") and a twist whose largest
-prime factor was 518 bits (not itself prime). It is a valid curve but is
-superseded by the final curve specified here; it is referenced only where the
-scan log ({{scan-log}}) records its bounded search. The two derivations are
-cryptographically equivalent in kind; the final curve is preferred because it
-uses the single common seed and attains a prime-order twist.
 
 # Terminology
 
@@ -229,13 +264,15 @@ Point encoding follows {{SEC1}}: the uncompressed form is 0x04 || X || Y
 (133 octets); the compressed form is 0x02 or 0x03 (according to the parity of
 Y) followed by X (67 octets).
 
-# The ck521 Curve
+# The ck521 Generation Procedure
 
 ## Generation procedure {#generation}
 
-The curve is generated by a published, deterministic program (the reference
-implementation `curvegen521.py`; see {{reproduction}}). The same invocation
-reproduces p, i, A, B, n and G.
+A curve is generated by the following deterministic procedure (reference
+implementation `curvegen521.py`; see {{reproduction}}). The procedure takes one
+input, the name tag of step 1; everything else is fixed by this document. The
+same tag reproduces p, i, A, B, n and G. The values quoted for the instance
+ck521r1 are those of its tag ck521r1-20261210T2300Z.
 
 1. Seed. The common seed is seed = ASCII(name) || 0x00 || C, where C is the
    512-bit integer C = round(frac(pi) * 2^512) -- the fractional part of pi
@@ -244,11 +281,13 @@ reproduces p, i, A, B, n and G.
    different curve. C is encoded as 64 octets, big-endian. The first 512
    fractional bits of pi end in ...b5470917; the next bit is 1, so C ends in
    ...b5470918 (values below).
-   name = "ck521r1-20261210T2300Z": the curve name "ck521r1", a
-   hyphen, and the fixed UTC timestamp 2026-12-10T23:00Z at which this curve
-   was defined. The prefix binds the name and the moment to the curve and
-   separates domains; the pi part is auditable. A changed timestamp yields a
-   different seed and thus a different curve.
+   name is the name tag: the curve name, a hyphen, and the UTC timestamp
+   (YYYYMMDDThhmmZ) at which the curve is defined. The tag MUST be fixed and
+   published before the search starts; it is the procedure's only free input.
+   The prefix binds the name and the moment to the curve and separates domains;
+   the pi part is auditable. A changed tag yields a different seed and thus a
+   different curve. For the instance ck521r1 the tag is
+   "ck521r1-20261210T2300Z" (defined 2026-12-10T23:00Z).
 
    ~~~
    C    = 243f6a8885a308d313198a2e03707344a4093822299f31d0082efa98ec4e6c89
@@ -269,7 +308,7 @@ reproduces p, i, A, B, n and G.
    A share one pi-seed and differ only by label. For i = 0, 1, 2, ... the
    candidate is v = H("P", i) with bit 520 set and the two least-significant
    bits set to 1 (so v = 3 mod 4); v is accepted if it then has exactly 521
-   bits and is prime. The first qualifying prime
+   bits and is prime. For ck521r1 the first qualifying prime
    occurs at p-search index 350. p is verifiably pseudo-random: not a
    special-form (e.g. Mersenne/Solinas) prime, and carrying no exploitable
    field structure.
@@ -302,18 +341,18 @@ reproduces p, i, A, B, n and G.
    A\*X = A\*1 needs no multiplication -- as cheap as the x = 0 case would have
    been, but reached rigidly rather than by picking a small x.
 
-Reference invocation (final ck521r1, generic common-seed path): `curvegen521.py
---prefix "ck521r1-20261210T2300Z" --constant pi --b-minimal
---twist-min-rem-bits 500 --emb-bound 100 --require-n3mod4` -- no --pseed and no
---p-fixed, so p and A both derive from the one common seed. (The earlier
-PROTOTYPE used the override path `--pseed "CK521-p" --abprefix
-"ck521r1-20261207T0010Z" --ab-constant pi --p-fixed --a-fixed --b-minimal ...`;
-see {{curve-status}}.)
+Reference invocation: `curvegen521.py --prefix "<name tag>" --constant pi
+--b-minimal --twist-min-rem-bits 500 --emb-bound 100 --require-n3mod4` -- no
+--pseed and no --p-fixed, so p and A both derive from the one common seed. For
+ck521r1 the tag is "ck521r1-20261210T2300Z". (The earlier PROTOTYPE used the
+override path `--pseed "CK521-p" --abprefix "ck521r1-20261207T0010Z"
+--ab-constant pi --p-fixed --a-fixed --b-minimal ...`; see {{curve-status}}.)
 
 ## Acceptance predicate {#criteria}
 
 B (and hence the curve) is accepted if and only if ALL of the following hold.
-This list is normative and is the predicate referenced by {{predicate-binding}}:
+This list is normative for every run of the procedure and is the predicate
+referenced by {{predicate-binding}}:
 
 - the group order #E is prime (so n = #E and the cofactor h = 1), proven (not merely
   probable);
@@ -346,10 +385,28 @@ candidate with a prime (cofactor-1) twist; n = 3
 split-l ideal of order <= 2,000,000; and the -D square check uses trial
 division up to 10^8.
 
+# The Instance ck521r1 {#instance}
+
+## Curve status and identity {#curve-status}
+
+The instance specified here is the final ck521r1 (tag ck521r1-20261210T2300Z): p and A
+are derived from one common pi-seed, differing only by hash label, and B is
+minimal, under a contract rule that uses a single common seed for every
+parameter. All domain parameters, indices, test vectors and the base point
+below are the final curve's.
+
+An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a string-seed
+override for the field prime (--pseed "CK521-p") and a twist whose largest
+prime factor was 518 bits (not itself prime). It is a valid curve but is
+superseded by the final curve specified here; it is referenced only where the
+scan log ({{scan-log}}) records its bounded search. The two derivations are
+cryptographically equivalent in kind; the final curve is preferred because it
+uses the single common seed and attains a prime-order twist.
+
 ## Domain parameters {#parameters}
 
-The normative domain parameters of the final ck521r1 (tag
-ck521r1-20261210T2300Z). All values hexadecimal, big-endian.
+The domain parameters of ck521r1 (tag ck521r1-20261210T2300Z), as produced by
+the procedure of {{generation}}. All values hexadecimal, big-endian.
 
 ~~~
 p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
@@ -385,12 +442,13 @@ to be defined (TODO: fix the OID leaf under that arc and record it here).
 
 # Verification {#verification}
 
-An independent party re-derives and checks ck521 as follows (reference:
-`verify521.py` and `order_proof.py`, {{reproduction}}):
+An independent party re-derives and checks a curve produced by the procedure
+as follows (reference: `verify521.py` and `order_proof.py`, {{reproduction}});
+the values in parentheses are ck521r1's:
 
-1. Re-run the generation procedure of {{generation}} from the published seed
-   and confirm that it yields exactly p, A, B and G above (p at p-index 350,
-   the curve at search index i = 49117).
+1. Re-run the generation procedure of {{generation}} from the published tag
+   and confirm that it yields exactly the published p, A, B and G (for ck521r1:
+   p at p-index 350, the curve at search index i = 49117).
 2. Confirm the field prime p is prime -- proven, not merely probable
    (APR-CL, e.g. PARI `isprime`; or the published ECPP certificate,
    {{order-proof}}) -- 521-bit, with p = 3 (mod 4).
@@ -440,7 +498,7 @@ of the relation #E + #E' = 2p + 2.
 
 Primality of p, n and #E' is proven by APR-CL (steps 2 and 5) and,
 independently, by ECPP certificates {{GoldwasserKilian1986}} {{AtkinMorain1993}}
-published with the parameters (`params/ck521r1-ecpp.json`; generated with PARI
+published with the parameters (for ck521r1: `params/ck521r1-ecpp.json`; generated with PARI
 `primecert`, reference `ecpp_cert.py`). A certificate is a chain of steps
 (N, t, s, a, (x, y)). With m = N + 1 - t, q = m / s,
 b = y^2 - x^3 - a\*x (mod N) and P = (x, y), a step is accepted if all of the
@@ -470,7 +528,7 @@ check this section.
 This document keeps three kinds of claim distinct, and a reviewer should be
 able to tell, for every security statement, which tier it is:
 
-- Proof: proven facts about the curve -- the field prime p prime (by APR-CL
+- Proof: proven facts about the instance -- the field prime p prime (by APR-CL
   and by a published ECPP certificate, not merely a probable prime), #E = n
   by the order proof of {{order-proof}}, n prime (cofactor 1), the twist prime
   (cofactor 1), the endomorphism verification by ideal-order testing
@@ -523,10 +581,11 @@ acceptance predicate. The complete values (p, n, t, -D, its SHA-256, the
 factorization, D_K, and the staged proof S0-S4) are recorded in {{cm-cert}} and
 must survive into any derived specification.
 
-## CM discriminant certificate {#cm-cert}
+## CM discriminant certificate of ck521r1 {#cm-cert}
 
-This records, in full, the values behind the CM claim of {{disc}} and the
-verification step 6 of {{verification}}. All integers are exact; a reviewer
+This records, in full, the values behind the CM claim of {{disc}} for the
+instance ck521r1 and the verification step 6 of {{verification}}. Every other
+run of the procedure needs its own certificate of the same form. All integers are exact; a reviewer
 reproduces them with `cm_disc.py` / `cm_ecm.py` / `cm_verify.py`
 ({{reproduction}}) from the published p and n.
 
@@ -882,8 +941,10 @@ signature plus negative cases) pass. The reproducible vectors are in
 ## Implementation status {#impl-status}
 
 Beyond the C and Go reference implementations, ck521r1 has been exercised on a
-range of commercial secure elements using only native card primitives, with no
-software big-integer arithmetic in the applet.
+range of commercial secure elements using only native card primitives through
+the standard APIs, with no software big-integer arithmetic in the applet and no
+change to any card operating system -- the deployment condition of
+{{why-weierstrass}}.
 
 On Java Card it was supplied as explicit domain parameters and exercised with
 on-card key generation, ECDH, ECDSA under SHA-256/384/512, and the
@@ -929,18 +990,19 @@ deployment class of {{thesis}}.
 
 # IANA Considerations
 
-This document has no IANA actions. An object identifier for ck521r1 is assigned
+This document has no IANA actions. An object identifier for the instance ck521r1 is assigned
 under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142 (specific leaf to be
 defined; see {{parameters}}) and is out of scope for IANA.
 
 # Security Considerations Summary
 
-ck521 provides a conservative, rigid, structure-free 521-bit curve with a
-prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1.
-Its assurance rests on the verified structural properties of {{criteria}}, on
-the pre-commitment condition of {{predicate-binding}}, and on independent
-verification ({{verification}}); not on the absence of a currently known
-attack.
+ck521 produces conservative, rigid, structure-free 521-bit curves with a
+prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1;
+ck521r1 is one such curve, fully verified. The assurance rests on the
+structural properties of {{criteria}}, which every conforming run must meet,
+on the pre-commitment condition of {{predicate-binding}}, and on independent
+verification of each instance ({{verification}}); not on the absence of a
+currently known attack.
 
 --- back
 
