@@ -1859,7 +1859,7 @@ p at p-index 350, the curve at search index i = 49117).<a href="#section-5-2.1.1
         <li id="section-5-2.2">
           <p id="section-5-2.2.1">Confirm the field prime p is prime -- proven, not merely probable
 (APR-CL, e.g. PARI <code>isprime</code>; or the published ECPP certificate,
-<a href="#order-proof" class="auto internal xref">Section 5.1</a>) -- 521-bit, with p = 3 (mod 4).<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
+<a href="#order-proof" class="auto internal xref">Section 5.1</a>) -- exactly L bits (521 for ck521r1), with p = 3 (mod 4).<a href="#section-5-2.2.1" class="pilcrow">¶</a></p>
 </li>
         <li id="section-5-2.3">
           <p id="section-5-2.3.1">Confirm the curve is non-singular: 4*A^3 + 27*B^2 != 0 (mod p).<a href="#section-5-2.3.1" class="pilcrow">¶</a></p>
@@ -2003,8 +2003,9 @@ theorems.<a href="#section-6.1-2.3.1" class="pilcrow">¶</a></p>
 <a href="#section-6.2" class="section-number selfRef">6.2. </a><a href="#name-twist-security" class="section-name selfRef">Twist security</a>
         </h3>
 <p id="section-6.2-1">Protocols that process x-only inputs without full point validation can be
-attacked via the quadratic twist. The final ck521r1 has a PRIME-order twist
-(cofactor 1, 521 bit): there is no small subgroup on the twist at all, so
+attacked via the quadratic twist. The acceptance predicate requires a
+PRIME-order twist (cofactor 1, L bits; for ck521r1 521 bits): there is no
+small subgroup on the twist at all, so
 small-subgroup and generic twist discrete-log attacks have no purchase. This
 is the strongest form of twist security -- stronger than the mere
 large-prime-factor bound (&gt;= 500 bits) that the acceptance predicate keeps
@@ -2018,7 +2019,7 @@ only as a fallback and that the earlier prototype met with a 518-bit
         <h3 id="name-standard-ecdlp-hardening">
 <a href="#section-6.3" class="section-number selfRef">6.3. </a><a href="#name-standard-ecdlp-hardening" class="section-name selfRef">Standard ECDLP hardening</a>
         </h3>
-<p id="section-6.3-1">n is a proven 521-bit prime (cofactor 1), so Pohlig-Hellman offers no
+<p id="section-6.3-1">n is a proven L-bit prime (cofactor 1; 521 bits for ck521r1), so Pohlig-Hellman offers no
 reduction. The curve is non-anomalous (n != p), ruling out the Smart/SSA
 additive transfer, and non-supersingular with large embedding degree, ruling
 out MOV/Frey-Rueck multiplicative transfer. j(E) is not a class-number-1 CM
@@ -2092,9 +2093,9 @@ problem.<a href="#section-6.6-1" class="pilcrow">¶</a></p>
 <p id="section-6.6-2">ck521 nonetheless forgoes it: p is verifiably pseudo-random and explicitly not
 of special form (<a href="#generation" class="auto internal xref">Section 4.1</a>). This is the hedge applied to the field -- a
 prime with no exploitable arithmetic structure offers no field-level handle to
-an unknown technique, at the cost only of slower reduction. ck521 is 521-bit
-like P-521, but without P-521's Mersenne structure: the same security size with
-less to grip.<a href="#section-6.6-2" class="pilcrow">¶</a></p>
+an unknown technique, at the cost only of slower reduction. At L = 521 a
+ck521 curve is 521-bit like P-521, but without P-521's Mersenne structure: the
+same security size with less to grip.<a href="#section-6.6-2" class="pilcrow">¶</a></p>
 <p id="section-6.6-3">The claim is deliberately modest. No known attack is enabled by a special-form
 prime; the point is simply that a structure one does not rely on is a structure
 one cannot be surprised by. It is a classical hedge (Shor is indifferent to it)
@@ -2344,8 +2345,9 @@ defined; see <a href="#parameters" class="auto internal xref">Appendix A.2</a>) 
       <h2 id="name-security-considerations-sum">
 <a href="#section-9" class="section-number selfRef">9. </a><a href="#name-security-considerations-sum" class="section-name selfRef">Security Considerations Summary</a>
       </h2>
-<p id="section-9-1">ck521 produces conservative, rigid, structure-free 521-bit curves with a
-prime-order quadratic twist (cofactor 1), proven prime order and cofactor 1;
+<p id="section-9-1">ck521 produces conservative, rigid, structure-free L-bit curves (521 for the
+instance) with a prime-order quadratic twist (cofactor 1), proven prime order
+and cofactor 1;
 ck521r1 is one such curve, fully verified. The assurance rests on the
 structural properties of <a href="#criteria" class="auto internal xref">Section 4.2</a>, which every conforming run must meet,
 on the pre-commitment condition of <a href="#predicate-binding" class="auto internal xref">Section 6.10.1</a>, and on independent
