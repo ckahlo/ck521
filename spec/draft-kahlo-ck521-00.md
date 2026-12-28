@@ -911,8 +911,10 @@ q2  = 832070631144479285994654371574199107596286937436654217419939341
       6149599306363122460011055157360833393118791349478691
       (115 digits, 382-bit, prime -- APR-CL)
 
-D = 1 (mod 4)  ->  D_K = D, conductor f = 1  ->  Z[pi] = O_K (maximal order)
-h(O_K) > 10^7  (ideal-order test in Cl(D_K); a test ideal of order > 10^7)
+D = 1 (mod 4)  ->  D_K = D, conductor f = 1
+               ->  Z[pi] = O_K (maximal order)
+h(O_K) > 10^7  (ideal-order test in Cl(D_K):
+                a test ideal of order > 10^7)
 ~~~
 
 Staged proof (each stage independently re-checkable; `cm_disc.py`, then
