@@ -136,14 +136,21 @@ Whoever has to work with these APIs, and cannot ship a re-certified operating
 system, therefore has exactly one lever: the domain parameters. A new curve is
 deployable on the installed base if, and only if, it is a short-Weierstrass
 curve the existing API accepts as explicit parameters. That is the design
-driver of this document. The 521-bit size is the largest the relevant
-accelerators handle natively ({{impl-status}} lists the platforms on which
-ck521r1 runs unmodified); the short-Weierstrass form is not a preference but
+driver of this document; the short-Weierstrass form is not a preference but
 the condition of being usable at all. Curves in other forms, whatever their
-merits elsewhere, are not candidates for this deployment class. Larger sizes
-(571 and 640 bits were evaluated) are within the procedure's scope and can be
-instantiated once accelerator support for them is established beyond a single
-vendor.
+merits elsewhere, are not candidates for this deployment class.
+
+The field size follows from the same constraint, as three ceilings that must
+be kept apart: the silicon (the ECC unit of the NXP P71 computes up to 640
+bits), the card operating system (JCOP 4 lists curve sizes up to 571 bits),
+and the standard API (Java Card 3.0.5 defines LENGTH_EC_FP constants up to
+521; a key object above that needs proprietary length support under NDA). 521
+bits is therefore not the largest size the hardware computes but the largest
+that can safely be assumed loadable through the standard API on the installed
+base; {{impl-status}} lists the platforms on which ck521r1 runs unmodified.
+Larger instances (571 and 640 bits were evaluated against the datasheets) are
+within the procedure's scope and are a matter of the API ceiling, not of the
+procedure.
 
 The procedure combines three lineages deliberately: the field size of the
 521-bit NIST regime, the "nothing-up-my-sleeve" (NUMS) discipline associated
