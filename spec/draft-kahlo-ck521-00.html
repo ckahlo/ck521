@@ -1252,7 +1252,7 @@ li > p:last-of-type:only-child {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Kahlo</td>
-<td class="center">Expires 1 July 2027</td>
+<td class="center">Expires 2 July 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1265,12 +1265,12 @@ li > p:last-of-type:only-child {
 <dd class="internet-draft">draft-kahlo-ck521-00</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-28" class="published">28 December 2026</time>
+<time datetime="2026-12-29" class="published">29 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-07-01">1 July 2027</time></dd>
+<dd class="expires"><time datetime="2027-07-02">2 July 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1322,7 +1322,7 @@ with the same structural guarantees.<a href="#section-abstract-1" class="pilcrow
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 1 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 2 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1713,11 +1713,14 @@ different curve. For the instance ck521r1 the tag is
 "ck521r1-20261210T2300Z" (defined 2026-12-10T23:00Z).<a href="#section-4.1-2.1.1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-4.1-2.1.2">
 <pre>
-C    = 243f6a8885a308d313198a2e03707344a4093822299f31d0082efa98ec4e6c89
-       452821e638d01377be5466cf34e90c6cc0ac29b7c97c50dd3f84d5b5b5470918
+C    = 243f6a8885a308d313198a2e03707344a4093822299f31d0082efa98ec4
+       e6c89
+       452821e638d01377be5466cf34e90c6cc0ac29b7c97c50dd3f84d5b5b54
+       70918
 seed = "ck521r1-20261210T2300Z" || 0x00 || C   (87 octets)
 SHA-256(seed) =
-       6638d93d11e3002d79ab7f614293980823d6bc9d2fa0172fbe21db23d9796d4a
+       6638d93d11e3002d79ab7f614293980823d6bc9d2fa0172fbe21db23d97
+       96d4a
 </pre><a href="#section-4.1-2.1.2" class="pilcrow">¶</a>
 </div>
 </li>
@@ -2467,23 +2470,32 @@ uses the single common seed and attains a prime-order twist.<a href="#appendix-A
 the procedure of <a href="#generation" class="auto internal xref">Section 4.1</a>. All values hexadecimal, big-endian.<a href="#appendix-A.2-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.2-2">
 <pre>
-p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
-       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
+p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b96
+     8f1
+       663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe2
+       7093
      (521 bit, p = 3 mod 4; verifiably pseudo-random, no special form)
 
-A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c1933c
-       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa7087407d
-     (A = H("A", 49117) mod p; incidentally F_p-isomorphic to an A=-3 curve)
+A  = 0x96628fa68412b8610f4c7abcf6e4fa049954b0cf0356517000a6868e192c19
+     33c
+       4d25c96a4b5189faa81b4fc7ef094c2aa575b8e8003d44e8ab14124aa70874
+       07d
+     (A = H("A", 49117) mod p;
+      incidentally F_p-isomorphic to an A = -3 curve)
 
 B  = 0xbfde   (= 49118, minimal; B-search index i = 49117)
 
 G  = (X, Y), compressed prefix 0x02 (Y even):
 X  = 0x1
-Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839beadc7d
-       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f32c
+Y  = 0x797ceca85e629ff0f9c0227cdbe57430f3de75319832d9331da153c839bead
+     c7d
+       4fa973dce277c697915946b3834d38dfa869501ef8bc66ff8ea9a75fff5a3f
+       32c
 
-n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1
-       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35410f
+n  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b96
+     8f1
+       799fbcfba6f875188f90ebcf900baf86a700cf649a6de1e27b2f5741b55f35
+       410f
      (521 bit, prime, n = 3 mod 4)
 
 h  = 1
@@ -2514,10 +2526,13 @@ of -D; D_K the fundamental field discriminant; h(O_K) the class number of the
 maximal order.<a href="#appendix-A.3-2" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.3-3">
 <pre>
-t   = -2249901430133498608561399766088457679642948279137490120261917364024008242286715
+t   = -22499014301334986085613997660884576796429482791374901202619173
+       64024008242286715
 
 -D  = 4p - t^2   (523-bit, 158 decimal digits, -D = 3 (mod 8))
-    = 21702317519997918364497960125375055085835802048958944913819754661007997099876184692182901256895448445925831641248084530626868879850548188760159095063787710259
+    = 217023175199979183644979601253750550858358020489589449138197546
+      610079970998761846921829012568954484459258316412480845306268688
+      79850548188760159095063787710259
 
 SHA-256(decimal -D) =
     87d1707a692a04380847ec5450f38888f65a3d5129053c899279fed705a6ac6a
@@ -2527,11 +2542,12 @@ SHA-256(decimal -D) =
 q1  = 2608230203984878537154340490371394864758449
       (43 digits, 141-bit, prime -- APR-CL)
 
-q2  = 8320706311444792859946543715741991075962869374366542174199393416149599306363122460011055157360833393118791349478691
+q2  = 832070631144479285994654371574199107596286937436654217419939341
+      6149599306363122460011055157360833393118791349478691
       (115 digits, 382-bit, prime -- APR-CL)
 
-D = 1 (mod 4)   -&gt;  D_K = D, conductor f = 1   -&gt;  Z[pi] = O_K (maximal order)
-h(O_K) &gt; 10^7   (ideal-order test in Cl(D_K), order of a test ideal &gt; 10^7)
+D = 1 (mod 4)  -&gt;  D_K = D, conductor f = 1  -&gt;  Z[pi] = O_K (maximal order)
+h(O_K) &gt; 10^7  (ideal-order test in Cl(D_K); a test ideal of order &gt; 10^7)
 </pre><a href="#appendix-A.3-3" class="pilcrow">¶</a>
 </div>
 <p id="appendix-A.3-4">Staged proof (each stage independently re-checkable; <code>cm_disc.py</code>, then
@@ -2607,29 +2623,43 @@ Scalars are derived deterministically: scalar = (SHA-512("CK-KAT/" || role ||
 "/" || label) mod (n - 1)) + 1, hash output read big-endian, with role "d"
 and "k" (ECDSA) and "ecdh-a" and "ecdh-b" (the two ECDH private scalars), so
 the vectors are reproducible across implementations; the ECDSA
-nonce is therefore deterministic but is NOT RFC 6979 <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>. These vectors
+<span>[<a href="#FIPS186-5" class="cite xref">FIPS186-5</a>]</span> nonce is therefore deterministic but is NOT RFC 6979 <span>[<a href="#RFC6979" class="cite xref">RFC6979</a>]</span>. These vectors
 check group operation, not nonce-generation conformance.<a href="#appendix-A.5-1" class="pilcrow">¶</a></p>
 <p id="appendix-A.5-2">Message (UTF-8): "ck521 functional test vector"
 Signature hash: SHA-512.<a href="#appendix-A.5-2" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.5-3">
 <pre>
 ECDSA:
-  d  = 0x268c62f077d3cbd0ed5dd743bc9ce249200a5ad754bcec1a881a34acbea4a846
-         09d62ca0c01f14fbad4c103d2da5002f4cdf2cebdf65dfcc8c1a75e2f553f8a3
-  Qx = 0x4ba015418949659cc96ad4cd7ecea25197ae2b60febb0280fda4c4cb429d510f
-         3343e41cc32c66edc9ba6e41c08f8a0ba952b2c85d154296c55428433667ed1057
-  Qy = 0x18845e5df8ebcd874f1b4244500db06e3a3e310d0bad98ae9bc56fa14a5c4bd59
-         3cd92fc9e51a1590baed3847578064d3fff1f31dd4dd30f31b2a84133bd68de2a2
-  k  = 0xfe6d55795b7c30b06e1991f8b84c2d0a2fb668b05429491c2ba4eec0ec2b51e3
-         1d2481c7b69a5ccc7f3e7f6e24f112a0e08149fead570cf240b00f90b6c9cc5e
-  r  = 0x7a8a25d52c8f8f37bc7b3a727ee95b15d1a63fda2788dd3846498ff029c867ab
-         e524067e9f8dd846182d4f1efb2ce1b67d92d0a84c5e183c0554e5130070967a2a
-  s  = 0x4440f4377606b0eb30bc1ec1fbd522479fae821e67cf42289a106578818e90be
-         8b562e384c456c559eebe7bf96852185cdc52d4a2864b9981b05f1c277116a50aa
+  d  = 0x268c62f077d3cbd0ed5dd743bc9ce249200a5ad754bcec1a881a34acbea4
+       a846
+         09d62ca0c01f14fbad4c103d2da5002f4cdf2cebdf65dfcc8c1a75e2f553
+         f8a3
+  Qx = 0x4ba015418949659cc96ad4cd7ecea25197ae2b60febb0280fda4c4cb429d
+       510f
+         3343e41cc32c66edc9ba6e41c08f8a0ba952b2c85d154296c55428433667
+         ed1057
+  Qy = 0x18845e5df8ebcd874f1b4244500db06e3a3e310d0bad98ae9bc56fa14a5c
+       4bd59
+         3cd92fc9e51a1590baed3847578064d3fff1f31dd4dd30f31b2a84133bd6
+         8de2a2
+  k  = 0xfe6d55795b7c30b06e1991f8b84c2d0a2fb668b05429491c2ba4eec0ec2b
+       51e3
+         1d2481c7b69a5ccc7f3e7f6e24f112a0e08149fead570cf240b00f90b6c9
+         cc5e
+  r  = 0x7a8a25d52c8f8f37bc7b3a727ee95b15d1a63fda2788dd3846498ff029c8
+       67ab
+         e524067e9f8dd846182d4f1efb2ce1b67d92d0a84c5e183c0554e5130070
+         967a2a
+  s  = 0x4440f4377606b0eb30bc1ec1fbd522479fae821e67cf42289a106578818e
+       90be
+         8b562e384c456c559eebe7bf96852185cdc52d4a2864b9981b05f1c27711
+         6a50aa
 
 ECDH (shared x-coordinate):
-  x  = 0x1bad41ed84bdabdeb50f1c8a8289373b224e65ac7d52ad774e6cb8448b2e6641
-         99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db2475eab
+  x  = 0x1bad41ed84bdabdeb50f1c8a8289373b224e65ac7d52ad774e6cb8448b2e
+       6641
+         99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db
+         2475eab
 </pre><a href="#appendix-A.5-3" class="pilcrow">¶</a>
 </div>
 </section>
@@ -2818,16 +2848,24 @@ p = 3 (mod 8).<a href="#appendix-A.8-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.8-3">
 <pre>
 m'  = -p^-1 mod 2^64 = 0x019b3c14b70bd265
-R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b3266e6a869ccf72c2c7bc24b3f589882f1b052896e5653635ed70fe3aa2cb2094812ff675c3a350d782038b2
-R^2 = 2^1152 mod p   = 0x1b337a1786acfc7a1afc695a9e347df1ce35fd17b7fe6df8538a3fc7f7ae6de4b0d072ba706549f586e66ae9bbf679068d23706e1342a7e74e9e0d91b7adabfec89
+R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b32
+                       66e6a869ccf72c2c7bc24b3f589882f1b052896e565363
+                       5ed70fe3aa2cb2094812ff675c3a350d782038b2
+R^2 = 2^1152 mod p   = 0x1b337a1786acfc7a1afc695a9e347df1ce35fd17b7fe
+                       6df8538a3fc7f7ae6de4b0d072ba706549f586e66ae9bb
+                       f679068d23706e1342a7e74e9e0d91b7adabfec89
 </pre><a href="#appendix-A.8-3" class="pilcrow">¶</a>
 </div>
 <p id="appendix-A.8-4">32-bit limbs (17 limbs, R = 2^544):<a href="#appendix-A.8-4" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-A.8-5">
 <pre>
 m'  = -p^-1 mod 2^32 = 0xb70bd265
-R   = 2^544  mod p   = 0xfb37373aa96300dc5ab9536c32766696ced30c6c6073065d39d561e84c48dfbbf4ca0d77ddcda5d8bc6ef8c881cad027caff24679949da36bf4e6150137094473c
-R^2 = 2^1088 mod p   = 0x13a4cce4831cef30fd580cd8f9d6fefe7032a2c1ffd5454026dd6b278de4f03eff7563120a543606737f765ae4e2bc5e3dc3344ae9ea6cb52d1e235c204b0e4e175
+R   = 2^544  mod p   = 0xfb37373aa96300dc5ab9536c32766696ced30c6c6073
+                       065d39d561e84c48dfbbf4ca0d77ddcda5d8bc6ef8c881
+                       cad027caff24679949da36bf4e6150137094473c
+R^2 = 2^1088 mod p   = 0x13a4cce4831cef30fd580cd8f9d6fefe7032a2c1ffd5
+                       454026dd6b278de4f03eff7563120a543606737f765ae4
+                       e2bc5e3dc3344ae9ea6cb52d1e235c204b0e4e175
 </pre><a href="#appendix-A.8-5" class="pilcrow">¶</a>
 </div>
 <p id="appendix-A.8-6">The 32-bit m' is the low word of the 64-bit m'. Verification invariant:
@@ -2876,12 +2914,18 @@ per-hit verification).<a href="#appendix-B-1.1.1" class="pilcrow">¶</a></p>
 parameters and vectors in this document):<a href="#appendix-B-2" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="appendix-B-3">
 <pre>
-curvegen521.py  cf92b2a641befa062e9a5358681175ec9ba1f736042e35b8ea3fce904a6ad485
-verify521.py    e407327e2ac1b7dae3bd48656d732b132a1eb04840a211e9fd0c53338466f6fe
-cm_disc.py      098c058b3ee9825b4bf2f98457447272799fcfde8262b8d536448a714739d8e8
-cm_ecm.py       f2cf62cdd96d9ac812ad7aa8036231f70a0ee972f9243141c79b0eada69bd80d
-cm_verify.py    af4dc045be8a9e1b6f2d09aa52a8740c1ad21208bb3069313592edb8645fee3e
-curvetests.py   2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
+curvegen521.py
+    cf92b2a641befa062e9a5358681175ec9ba1f736042e35b8ea3fce904a6ad485
+verify521.py
+    e407327e2ac1b7dae3bd48656d732b132a1eb04840a211e9fd0c53338466f6fe
+cm_disc.py
+    098c058b3ee9825b4bf2f98457447272799fcfde8262b8d536448a714739d8e8
+cm_ecm.py
+    f2cf62cdd96d9ac812ad7aa8036231f70a0ee972f9243141c79b0eada69bd80d
+cm_verify.py
+    af4dc045be8a9e1b6f2d09aa52a8740c1ad21208bb3069313592edb8645fee3e
+curvetests.py
+    2bdaccebf3e3b9e76aea3cab29402d51dc5b1f9db94cec1debeee78ef5ad6d04
 </pre><a href="#appendix-B-3" class="pilcrow">¶</a>
 </div>
 <p id="appendix-B-4">A reviewer confirms the reference tools by re-computing these digests over the
