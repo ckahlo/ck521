@@ -6,6 +6,7 @@
  * impl/README.md requires that every implementation reproduce the base
  * point G from (p, A, B) and pass these vectors. Covered here: the key
  * pair, ECDSA signing with the given nonce, verification, eight negative
+ * cases, four range-check isolating negative cases,
  * cases, and ECDH from both sides. The two ECDH private scalars are not
  * listed in the JSON file but are derived by the rule the specification
  * states, which also reproduces d and k.
@@ -80,6 +81,21 @@ int main(void)
       t("s = 0", ecdsa_verify(KAT_E, KAT_R, z, KAT_QX, KAT_QY) == 0);
       t("r = n", ecdsa_verify(KAT_E, SC_N, KAT_S, KAT_QX, KAT_QY) == 0);
       t("s = n", ecdsa_verify(KAT_E, KAT_R, SC_N, KAT_QX, KAT_QY) == 0);
+    }
+
+    printf("\n=== Negative cases that isolate the coordinate range check ===\n");
+    /* (p + 1, G_y) and (G_x, p + G_y) reduce to G modulo p, so an
+     * implementation that reduces instead of rejecting accepts a point that
+     * is on the curve. Only the range check x, y < p catches these. */
+    { limb_t gx[L_], gy[L_], xb[L_], yb[L_], s[L_]; limb_t c;
+      fe_from_mont(gx, FE_GX); fe_from_mont(gy, FE_GY);      /* G in plain form: (1, Y) */
+      c = 1; for (int i = 0; i < L_; i++) { limb_t v = FE_P[i] + c; c = (v < c); xb[i] = v; }
+      c = 0; for (int i = 0; i < L_; i++) { limb_t v = FE_P[i] + gy[i] + c; c = (v < FE_P[i]) || (c && v == FE_P[i]); yb[i] = v; }
+      t("ECDH peer G itself accepted (control)", ecdh(s, KAT_DHA, gx, gy) == 1);
+      t("ECDH peer (p + 1, G_y) rejected",   ecdh(s, KAT_DHA, xb, gy) == 0);
+      t("ECDSA key (p + 1, G_y) rejected",   ecdsa_verify(KAT_E, KAT_R, KAT_S, xb, gy) == 0);
+      t("ECDH peer (G_x, p + G_y) rejected", ecdh(s, KAT_DHA, gx, yb) == 0);
+      t("ECDSA key (G_x, p + G_y) rejected", ecdsa_verify(KAT_E, KAT_R, KAT_S, gx, yb) == 0);
     }
 
     printf("\n=== ECDH ===\n");

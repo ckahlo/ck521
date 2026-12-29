@@ -359,11 +359,9 @@ tag ck521r1-20261210T2300Z.
    been, but reached rigidly rather than by picking a small x.
 
 Reference invocation (L = 521): `curvegen521.py --prefix "<name tag>"
---constant pi --b-minimal --twist-min-rem-bits 500 --emb-bound 100
---require-n3mod4` -- no --pseed and no --p-fixed, so p and A both derive from
-the one common seed. For ck521r1 the tag is "ck521r1-20261210T2300Z". The
-twist floor of the fallback rule scales with L (500 bits for L = 521, that is
-L - 21). (The earlier PROTOTYPE used the
+--constant pi --b-minimal --twist-prime --emb-bound 100 --require-n3mod4` --
+no --pseed and no --p-fixed, so p and A both derive from the one common seed.
+For ck521r1 the tag is "ck521r1-20261210T2300Z". (The earlier PROTOTYPE used the
 override path `--pseed "CK521-p" --abprefix "ck521r1-20261207T0010Z"
 --ab-constant pi --p-fixed --a-fixed --b-minimal ...`; see {{curve-status}}.)
 
@@ -387,19 +385,18 @@ referenced by {{predicate-binding}}:
   discriminant, analogous to the published re-derivation of P-256. For the
   final ck521r1 this is strengthened to a proof by the complete factorization
   of -D (see {{disc}}, {{cm-cert}});
-- the quadratic twist E' has prime order (cofactor 1). This criterion was
-  fixed before the run, as a two-stage rule: the first candidate with a
-  prime-order twist within the pre-committed search window is taken; only if
-  none occurs, the fallback is the candidate whose twist has the largest prime
-  factor of at least 500 bits. The fallback was not needed. The earlier
-  prototype used the 500-bit rule (see {{curve-status}}, {{scan-log}}); and
+- the quadratic twist E' has prime order (cofactor 1), proven. There is no
+  weaker alternative and no search window: like every other criterion this
+  one is simply part of the predicate, and the search runs to the first index
+  that satisfies all of them. (The earlier prototype accepted a twist whose
+  largest prime factor had at least 500 bits; that rule is history, recorded
+  in {{curve-status}} and {{scan-log}}, and a curve accepted under it is not
+  an instance of this procedure.) And
 - the discriminant-derived value -D has no small square factor (bounded trial
   division); see {{disc}} for the precise, defensible claim.
 
 Thresholds (reference run): the embedding degree must exceed 100
-(`--emb-bound 100`); the run enumerates candidates at the fallback floor
-(`--twist-min-rem-bits 500`) and the pre-committed rule takes the first
-candidate with a prime (cofactor-1) twist; n = 3
+(`--emb-bound 100`); the twist order must be prime (`--twist-prime`); n = 3
 (mod 4) is required (`--require-n3mod4`); the class-group test admits no
 split-l ideal of order <= 2,000,000; and the -D square check uses trial
 division up to 10^8.
@@ -513,11 +510,9 @@ attacked via the quadratic twist. The acceptance predicate requires a
 PRIME-order twist (cofactor 1, L bits; for ck521r1 521 bits): there is no
 small subgroup on the twist at all, so
 small-subgroup and generic twist discrete-log attacks have no purchase. This
-is the strongest form of twist security -- stronger than the mere
-large-prime-factor bound (>= 500 bits) that the acceptance predicate keeps
-only as a fallback and that the earlier prototype met with a 518-bit
-(non-prime) twist
-(see {{curve-status}}).
+is the strongest form of twist security; a large-prime-factor bound, as the
+earlier prototype met it with a 518-bit non-prime twist, is not accepted by
+the procedure (see {{curve-status}}).
 
 ## Standard ECDLP hardening
 
@@ -754,17 +749,18 @@ grinding knob that the minimal-B choice was meant to remove. Implementers and
 reviewers MUST therefore treat {{criteria}} as frozen; any change to the
 predicate yields a different curve that requires its own review.
 
-### The prime-twist ideal, achieved {#prime-twist}
+### The prime twist as a criterion {#prime-twist}
 
 A prime-order twist (cofactor 1) is the twist-security ideal: with no small
 subgroup on the twist, small-subgroup and generic twist attacks have nothing to
-act on. For the prototype it was treated as an aesthetic ideal that the
-acceptance predicate did not require, because a bounded scan had not found one
-(see {{scan-log}}). For the final ck521r1 the prime twist is a criterion
-fixed before the run ({{criteria}}), with the 500-bit rule as the pre-committed
-fallback. The generic common-seed run attained it within the search window, so
-the fallback was not needed and no open-ended search took place. This is the
-one point where the final curve strictly improves on the prototype.
+act on. The procedure makes it a criterion of the predicate ({{criteria}}),
+with no weaker alternative, so that every instance is in one class and the
+verifier has one check. For the prototype it had been an aspiration the
+predicate did not require, because a bounded scan had not found one
+({{scan-log}}); the run that produced ck521r1 met it at search index 49117,
+the first index satisfying the whole predicate, and the first-hit rule leaves
+no room for a search beyond that. This is the one point where the instance strictly
+improves on the prototype.
 
 # Implementation considerations {#implementation}
 
@@ -1013,6 +1009,22 @@ ECDH (shared x-coordinate):
          99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db
          2475eab
 ~~~
+
+Negative vectors that isolate the coordinate range check. A point whose
+coordinates are reduced modulo p instead of being rejected can land on the
+curve, so a missing range check x, y < p is not caught by the curve-equation
+test alone. The two inputs below reduce to the base point G = (1, G_y) and
+MUST be rejected by ECDH and by ECDSA verification; G itself is the control
+and is accepted:
+
+~~~
+  (p + 1, G_y)      x out of range, reduces to G
+  (1, p + G_y)      y out of range, reduces to G
+~~~
+
+The reference KAT program checks both against ECDH and ECDSA verification,
+together with the eight negative ECDSA cases (altered e, r, s and public
+point; r and s equal to 0 and to n).
 
 ## Implementation status {#impl-status}
 
