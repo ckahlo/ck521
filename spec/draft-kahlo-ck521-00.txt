@@ -116,14 +116,14 @@ Internet-Draft                    ck521                    December 2026
 
      10.2.  Informative References . . . . . . . . . . . . . . . . .  20
    Appendix A.  The Instance ck521r1 . . . . . . . . . . . . . . . .  21
-     A.1.  Curve status and identity . . . . . . . . . . . . . . . .  22
+     A.1.  Curve status and identity . . . . . . . . . . . . . . . .  21
      A.2.  Domain parameters . . . . . . . . . . . . . . . . . . . .  22
      A.3.  CM discriminant certificate of ck521r1  . . . . . . . . .  23
      A.4.  Optional fast doubling via the incidental A = -3
            isomorphism . . . . . . . . . . . . . . . . . . . . . . .  25
-     A.5.  Functional Test Vectors . . . . . . . . . . . . . . . . .  26
+     A.5.  Functional Test Vectors . . . . . . . . . . . . . . . . .  25
      A.6.  Implementation status . . . . . . . . . . . . . . . . . .  27
-     A.7.  Scan log / null result (prototype)  . . . . . . . . . . .  29
+     A.7.  Scan log / null result (prototype)  . . . . . . . . . . .  28
      A.8.  Montgomery constants for verification . . . . . . . . . .  29
    Appendix B.  Reproduction scripts . . . . . . . . . . . . . . . .  30
    Appendix C.  Acknowledgements . . . . . . . . . . . . . . . . . .  31
@@ -534,7 +534,9 @@ Internet-Draft                    ck521                    December 2026
    1.  Re-run the generation procedure of Section 4.1 from the published
        tag and confirm that it yields exactly the published p, A, B and
        G (for ck521r1: p at p-index 350, the curve at search index i =
-       49117).
+       49117).  Because the procedure selects the first qualifying
+       index, this re-run also establishes that no lower p-index and no
+       lower search index satisfies the respective predicate.
 
    2.  Confirm the field prime p is prime -- proven, not merely probable
        (APR-CL, e.g. PARI isprime; or the published ECPP certificate,
@@ -552,8 +554,6 @@ Internet-Draft                    ck521                    December 2026
    5.  Verify every criterion of Section 4.2 against the parameters,
        including that n and the twist order #E' = p + 1 + t are prime
        (proven; APR-CL or the published ECPP certificates, Section 5.1).
-
-
 
 
 
@@ -1068,10 +1068,9 @@ Internet-Draft                    ck521                    December 2026
 
 8.  IANA Considerations
 
-   This document has no IANA actions.  An object identifier for the
-   instance ck521r1 is assigned under VX4.NET's private enterprise arc
-   1.3.6.1.4.1.35142 (specific leaf to be defined; see Appendix A.2) and
-   is out of scope for IANA.
+   This document has no IANA actions.  The object identifier of the
+   instance ck521r1 is 1.3.6.1.4.1.35142.10.1, assigned under VX4.NET's
+   private enterprise arc (see Appendix A.2) and out of scope for IANA.
 
 9.  Security Considerations Summary
 
@@ -1110,10 +1109,11 @@ Internet-Draft                    ck521                    December 2026
               Atkin, A. O. L. and F. Morain, "Elliptic Curves and
               Primality Proving", Math. Comp. 61 (1993), 29-68, 1993.
 
-
-
-
-
+   [BelaidRivain2021]
+              Belaid, S. and M. Rivain, "High Order Side-Channel
+              Security for Elliptic-Curve Implementations", IACR
+              ePrint 2021/1580, 2021,
+              <https://eprint.iacr.org/2021/1580>.
 
 
 
@@ -1121,12 +1121,6 @@ Kahlo                      Expires 2 July 2027                 [Page 20]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   [BelaidRivain2021]
-              Belaid, S. and M. Rivain, "High Order Side-Channel
-              Security for Elliptic-Curve Implementations", IACR
-              ePrint 2021/1580, 2021,
-              <https://eprint.iacr.org/2021/1580>.
 
    [GoldwasserKilian1986]
               Goldwasser, S. and J. Kilian, "Almost All Primes Can Be
@@ -1166,8 +1160,14 @@ Appendix A.  The Instance ck521r1
    Nothing in it is normative for the procedure; another run yields
    another instance with its own appendix of this form.
 
+A.1.  Curve status and identity
 
-
+   The instance specified here is the final ck521r1 (tag
+   ck521r1-20261210T2300Z): p and A are derived from one common pi-seed,
+   differing only by hash label, and B is minimal, under a contract rule
+   that uses a single common seed for every parameter.  All domain
+   parameters, indices, test vectors and the base point below are the
+   final curve's.
 
 
 
@@ -1177,15 +1177,6 @@ Kahlo                      Expires 2 July 2027                 [Page 21]
 
 Internet-Draft                    ck521                    December 2026
 
-
-A.1.  Curve status and identity
-
-   The instance specified here is the final ck521r1 (tag
-   ck521r1-20261210T2300Z): p and A are derived from one common pi-seed,
-   differing only by hash label, and B is minimal, under a contract rule
-   that uses a single common seed for every parameter.  All domain
-   parameters, indices, test vectors and the base point below are the
-   final curve's.
 
    An earlier ck521r1 PROTOTYPE (tag ck521r1-20261207T0010Z) used a
    string-seed override for the field prime (--pseed "CK521-p") and a
@@ -1201,38 +1192,6 @@ A.2.  Domain parameters
    The domain parameters of ck521r1 (tag ck521r1-20261210T2300Z), as
    produced by the procedure of Section 4.1.  All values hexadecimal,
    big-endian.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Kahlo                      Expires 2 July 2027                 [Page 22]
-
-Internet-Draft                    ck521                    December 2026
-
 
   p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b96
        8f1
@@ -1264,6 +1223,17 @@ Internet-Draft                    ck521                    December 2026
 
   h  = 1
 
+
+
+
+
+
+
+Kahlo                      Expires 2 July 2027                 [Page 22]
+
+Internet-Draft                    ck521                    December 2026
+
+
    Quadratic twist E': #E' is PRIME (cofactor 1, 521 bit).  The final
    ck521r1 thus has both a prime-order group E and a prime-order twist
    E' -- the twist-security ideal (see Section 6.2, Section 6.10.2), not
@@ -1271,8 +1241,9 @@ Internet-Draft                    ck521                    December 2026
 
    The curve's formal short name is ck521r1 (lower-case, following the
    Brainpool convention, e.g. brainpoolP512r1).  Its object identifier
-   is assigned under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142;
-   the specific leaf is to be defined and will be recorded here.
+   is 1.3.6.1.4.1.35142.10.1 (DER: 06 0A 2B 06 01 04 01 82 92 46 0A 01):
+   arc 10 under VX4.NET's private enterprise number 35142 holds the
+   ck521 curves, leaf 1 is ck521r1.
 
 A.3.  CM discriminant certificate of ck521r1
 
@@ -1283,17 +1254,41 @@ A.3.  CM discriminant certificate of ck521r1
    cm_disc.py / cm_ecm.py / cm_verify.py (Appendix B) from the published
    p and n.
 
+   Definitions: t = p + 1 - n (trace of Frobenius, negative); -D = 4p -
+   t^2 > 0 (so D = t^2 - 4p < 0 is the Frobenius discriminant); q1, q2
+   the prime factors of -D; D_K the fundamental field discriminant;
+   h(O_K) the class number of the maximal order.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 Kahlo                      Expires 2 July 2027                 [Page 23]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   Definitions: t = p + 1 - n (trace of Frobenius, negative); -D = 4p -
-   t^2 > 0 (so D = t^2 - 4p < 0 is the Frobenius discriminant); q1, q2
-   the prime factors of -D; D_K the fundamental field discriminant;
-   h(O_K) the class number of the maximal order.
 
    t   = -22499014301334986085613997660884576796429482791374901202619173
           64024008242286715
@@ -1335,6 +1330,11 @@ Internet-Draft                    ck521                    December 2026
    *  S3: ECM (GMP-ECM, staged B1) factors -D completely into q1 and q2;
       q1 is found at the t45 level.
 
+   *  S4: with -D fully factored, D_K is known exactly; -D squarefree
+      and D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence
+      Z[pi] = O_K, and the ideal-order test in Cl(D_K) confirms h(O_K) >
+      10^7 -- the proof.
+
 
 
 
@@ -1345,11 +1345,6 @@ Kahlo                      Expires 2 July 2027                 [Page 24]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   *  S4: with -D fully factored, D_K is known exactly; -D squarefree
-      and D = 1 (mod 4) make D_K = D fundamental with conductor 1, hence
-      Z[pi] = O_K, and the ideal-order test in Cl(D_K) confirms h(O_K) >
-      10^7 -- the proof.
 
    The claim level is Tier 1 (Section 6.1): a proof, resting only on the
    published p and n, the exhibited factorization (checkable by one
@@ -1388,20 +1383,6 @@ A.4.  Optional fast doubling via the incidental A = -3 isomorphism
    agreement) and ECDSA (valid signature plus negative cases) pass.  The
    reproducible vectors are in Appendix A.5.
 
-
-
-
-
-
-
-
-
-
-Kahlo                      Expires 2 July 2027                 [Page 25]
-
-Internet-Draft                    ck521                    December 2026
-
-
 A.5.  Functional Test Vectors
 
    The following vectors are informative and belong to the final
@@ -1413,6 +1394,13 @@ A.5.  Functional Test Vectors
    reproducible across implementations; the ECDSA [FIPS186-5] nonce is
    therefore deterministic but is NOT RFC 6979 [RFC6979].  These vectors
    check group operation, not nonce-generation conformance.
+
+
+
+Kahlo                      Expires 2 July 2027                 [Page 25]
+
+Internet-Draft                    ck521                    December 2026
+
 
    Message (UTF-8): "ck521 functional test vector" Signature hash: SHA-
    512.
@@ -1449,15 +1437,6 @@ A.5.  Functional Test Vectors
             99c1679e7718fc85545f78a83741d168ee9925ddc9d4ca3a05a71091f5db
             2475eab
 
-
-
-
-
-Kahlo                      Expires 2 July 2027                 [Page 26]
-
-Internet-Draft                    ck521                    December 2026
-
-
    Negative vectors that isolate the coordinate range check.  A point
    whose coordinates are reduced modulo p instead of being rejected can
    land on the curve, so a missing range check x, y < p is not caught by
@@ -1471,6 +1450,13 @@ Internet-Draft                    ck521                    December 2026
    The reference KAT program checks both against ECDH and ECDSA
    verification, together with the eight negative ECDSA cases (altered
    e, r, s and public point; r and s equal to 0 and to n).
+
+
+
+Kahlo                      Expires 2 July 2027                 [Page 26]
+
+Internet-Draft                    ck521                    December 2026
+
 
 A.6.  Implementation status
 
@@ -1506,14 +1492,6 @@ A.6.  Implementation status
     +-----------------------+-----------+----------------------------+
     | Galaxy Watch Ultra 7, | pass      | public key                 |
     | NXP SN220             |           |                            |
-
-
-
-Kahlo                      Expires 2 July 2027                 [Page 27]
-
-Internet-Draft                    ck521                    December 2026
-
-
     +-----------------------+-----------+----------------------------+
     | Galaxy S24, Samsung   | pass      | DH_PLAIN_XY returns x || y |
     | eSE                   |           | without leading 0x04       |
@@ -1528,6 +1506,14 @@ Internet-Draft                    ck521                    December 2026
     +-----------------------+-----------+----------------------------+
     | Thales eUICC          | pass      |                            |
     +-----------------------+-----------+----------------------------+
+
+
+
+Kahlo                      Expires 2 July 2027                 [Page 27]
+
+Internet-Draft                    ck521                    December 2026
+
+
     | Thales eUICC, STMicro | pass      | DH_PLAIN_XY returns x only |
     | ST33                  |           |                            |
     +-----------------------+-----------+----------------------------+
@@ -1563,13 +1549,6 @@ Internet-Draft                    ck521                    December 2026
    and are observed behaviour of the specific cards tested, not
    properties of the vendors' other products.
 
-
-
-Kahlo                      Expires 2 July 2027                 [Page 28]
-
-Internet-Draft                    ck521                    December 2026
-
-
    Taken together, this shows ck521r1 is implementable on a broad set of
    commercial secure elements using native short-Weierstrass primitives,
    consistent with the deployment class of Section 1.3.
@@ -1582,6 +1561,14 @@ A.7.  Scan log / null result (prototype)
    curve or a prime twist was run over the index window 172705 ..
    360372, covering (and slightly exceeding) the pre-committed bound of
    twice the first-hit index (345410).  Qualifying hits observed:
+
+
+
+
+Kahlo                      Expires 2 July 2027                 [Page 28]
+
+Internet-Draft                    ck521                    December 2026
+
 
      i        twistRem   twist_prime   note
      172705   518 bit    no            selected (prototype, minimal B)
@@ -1614,18 +1601,6 @@ A.8.  Montgomery constants for verification
 
    64-bit limbs (9 limbs, R = 2^576):
 
-
-
-
-
-
-
-
-Kahlo                      Expires 2 July 2027                 [Page 29]
-
-Internet-Draft                    ck521                    December 2026
-
-
    m'  = -p^-1 mod 2^64 = 0x019b3c14b70bd265
    R   = 2^576  mod p   = 0x855c255d96357d5d411b632db7d48f8846b59c038b32
                           66e6a869ccf72c2c7bc24b3f589882f1b052896e565363
@@ -1643,6 +1618,13 @@ Internet-Draft                    ck521                    December 2026
    R^2 = 2^1088 mod p   = 0x13a4cce4831cef30fd580cd8f9d6fefe7032a2c1ffd5
                           454026dd6b278de4f03eff7563120a543606737f765ae4
                           e2bc5e3dc3344ae9ea6cb52d1e235c204b0e4e175
+
+
+
+Kahlo                      Expires 2 July 2027                 [Page 29]
+
+Internet-Draft                    ck521                    December 2026
+
 
    The 32-bit m' is the low word of the 64-bit m'.  Verification
    invariant: p * m' = -1 (mod 2^w).  Limb layout: 9 x 64 and 17 x 32
@@ -1674,6 +1656,24 @@ Appendix B.  Reproduction scripts
    *  curvetests.py -- functional ECDH/ECDSA tests and KAT vectors
       (Appendix A.5).
 
+   Frozen reference versions (SHA-256 of the reference files that
+   reproduce the parameters and vectors in this document):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1681,9 +1681,6 @@ Kahlo                      Expires 2 July 2027                 [Page 30]
 
 Internet-Draft                    ck521                    December 2026
 
-
-   Frozen reference versions (SHA-256 of the reference files that
-   reproduce the parameters and vectors in this document):
 
    curvegen521.py
        cf92b2a641befa062e9a5358681175ec9ba1f736042e35b8ea3fce904a6ad485
@@ -1725,6 +1722,9 @@ Author's Address
    VX4.NET
    Email: ck@vx4.de
    URI:   https://github.com/ckahlo/ck521
+
+
+
 
 
 

@@ -409,7 +409,10 @@ the values in parentheses are ck521r1's:
 
 1. Re-run the generation procedure of {{generation}} from the published tag
    and confirm that it yields exactly the published p, A, B and G (for ck521r1:
-   p at p-index 350, the curve at search index i = 49117).
+   p at p-index 350, the curve at search index i = 49117). Because the
+   procedure selects the first qualifying index, this re-run also establishes
+   that no lower p-index and no lower search index satisfies the respective
+   predicate.
 2. Confirm the field prime p is prime -- proven, not merely probable
    (APR-CL, e.g. PARI `isprime`; or the published ECPP certificate,
    {{order-proof}}) -- exactly L bits (521 for ck521r1), with p = 3 (mod 4).
@@ -785,9 +788,9 @@ MUL/UMULH; ARMv7 with UMAAL; portable fallbacks via 128-bit integer types
 
 # IANA Considerations
 
-This document has no IANA actions. An object identifier for the instance ck521r1 is assigned
-under VX4.NET's private enterprise arc 1.3.6.1.4.1.35142 (specific leaf to be
-defined; see {{parameters}}) and is out of scope for IANA.
+This document has no IANA actions. The object identifier of the instance
+ck521r1 is 1.3.6.1.4.1.35142.10.1, assigned under VX4.NET's private enterprise
+arc (see {{parameters}}) and out of scope for IANA.
 
 # Security Considerations Summary
 
@@ -869,9 +872,10 @@ has both a prime-order group E and a prime-order twist E' -- the twist-security
 ideal (see {{twist}}, {{prime-twist}}), not merely a large-prime-factor twist.
 
 The curve's formal short name is ck521r1 (lower-case, following the Brainpool
-convention, e.g. brainpoolP512r1). Its object identifier is assigned under
-VX4.NET's private enterprise arc 1.3.6.1.4.1.35142; the specific leaf is
-to be defined and will be recorded here.
+convention, e.g. brainpoolP512r1). Its object identifier is
+1.3.6.1.4.1.35142.10.1 (DER: 06 0A 2B 06 01 04 01 82 92 46 0A 01): arc 10
+under VX4.NET's private enterprise number 35142 holds the ck521 curves, leaf 1
+is ck521r1.
 
 ## CM discriminant certificate of ck521r1 {#cm-cert}
 

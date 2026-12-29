@@ -12,7 +12,7 @@ import javacard.security.ECKey;
  * via applyTo(ECKey). All integers are big-endian, left-zero-padded to 66
  * octets (ceil(521/8)); the base point G is uncompressed (0x04 || X || Y).
  *
- * OID leaf: TBD under VX4.NET PEN 1.3.6.1.4.1.35142.
+ * OID: 1.3.6.1.4.1.35142.10.1 (VX4.NET PEN 35142, arc 10 = ck521 curves, leaf 1 = ck521r1).
  * Parameters and their verification: see ../../params and ../../tools.
  */
 public final class CK521R1 {
