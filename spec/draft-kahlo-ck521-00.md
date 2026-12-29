@@ -873,9 +873,9 @@ ideal (see {{twist}}, {{prime-twist}}), not merely a large-prime-factor twist.
 
 The curve's formal short name is ck521r1 (lower-case, following the Brainpool
 convention, e.g. brainpoolP512r1). Its object identifier is
-1.3.6.1.4.1.35142.16.1 (DER: 06 0A 2B 06 01 04 01 82 92 46 10 01): arc 10
-under VX4.NET's private enterprise number 35142 holds the ck521 curves, leaf 1
-is ck521r1.
+1.3.6.1.4.1.35142.16.1 (DER: 06 0A 2B 06 01 04 01 82 92 46 10 01): arc 16
+(0x10) under VX4.NET's private enterprise number 35142 holds the ck521 curves,
+leaf 1 is ck521r1.
 
 ## CM discriminant certificate of ck521r1 {#cm-cert}
 
