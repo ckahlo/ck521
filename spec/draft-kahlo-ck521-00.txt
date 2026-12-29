@@ -1069,7 +1069,7 @@ Internet-Draft                    ck521                    December 2026
 8.  IANA Considerations
 
    This document has no IANA actions.  The object identifier of the
-   instance ck521r1 is 1.3.6.1.4.1.35142.10.1, assigned under VX4.NET's
+   instance ck521r1 is 1.3.6.1.4.1.35142.16.1, assigned under VX4.NET's
    private enterprise arc (see Appendix A.2) and out of scope for IANA.
 
 9.  Security Considerations Summary
@@ -1241,7 +1241,7 @@ Internet-Draft                    ck521                    December 2026
 
    The curve's formal short name is ck521r1 (lower-case, following the
    Brainpool convention, e.g. brainpoolP512r1).  Its object identifier
-   is 1.3.6.1.4.1.35142.10.1 (DER: 06 0A 2B 06 01 04 01 82 92 46 0A 01):
+   is 1.3.6.1.4.1.35142.16.1 (DER: 06 0A 2B 06 01 04 01 82 92 46 10 01):
    arc 10 under VX4.NET's private enterprise number 35142 holds the
    ck521 curves, leaf 1 is ck521r1.
 

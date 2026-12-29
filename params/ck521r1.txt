@@ -1,5 +1,5 @@
 ck521r1 domain parameters (tag ck521r1-20261210T2300Z)
-OID 1.3.6.1.4.1.35142.10.1
+OID 1.3.6.1.4.1.35142.16.1
 Short-Weierstrass y^2 = x^3 + A*x + B over F_p. All values big-endian hex.
 
 p  = 0x1f30b67b58c9bdac31493802560ef38c4a5126661bf39f1817d87abec58b968f1663185e6b00df6f5a98098cbac3914837da0c01e36e9ed9561123b0110dfe27093
